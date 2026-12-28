@@ -6,13 +6,13 @@
 <div class="row g-4 justify-content-center">
     <div class="col-lg-4">
         <!-- User Profile Card -->
-        <div class="card text-center p-4">
+        <div class="card text-center p-3 p-md-4">
             <div class="mx-auto rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-2 mb-3 shadow" style="width: 80px; height: 80px;">
                 {{ strtoupper(substr($user->name, 0, 1)) }}
             </div>
-            <h5 class="fw-bold mb-1">{{ $user->name }}</h5>
-            <p class="text-muted small mb-2">{{ $user->email }}</p>
-            <div class="d-flex justify-content-center gap-1 mb-3">
+            <h5 class="fw-bold mb-1 text-wrap-anywhere">{{ $user->name }}</h5>
+            <p class="text-muted small mb-2 text-break">{{ $user->email }}</p>
+            <div class="d-flex flex-wrap justify-content-center gap-1 mb-3">
                 @foreach($user->roles as $role)
                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ $role->name }}</span>
                 @endforeach
@@ -21,19 +21,19 @@
             <hr class="my-3">
 
             <div class="text-start small text-muted">
-                <div class="d-flex justify-content-between mb-2">
+                <div class="d-flex flex-wrap justify-content-between gap-1 mb-2">
                     <span>Department:</span>
                     <strong class="text-dark">{{ $user->department?->name ?? 'General' }}</strong>
                 </div>
-                <div class="d-flex justify-content-between mb-2">
+                <div class="d-flex flex-wrap justify-content-between gap-1 mb-2">
                     <span>Status:</span>
                     <span class="badge bg-success-subtle text-success">Active</span>
                 </div>
-                <div class="d-flex justify-content-between mb-2">
+                <div class="d-flex flex-wrap justify-content-between gap-1 mb-2">
                     <span>Phone:</span>
-                    <strong class="text-dark">{{ $user->phone ?? 'Not set' }}</strong>
+                    <strong class="text-dark text-break">{{ $user->phone ?? 'Not set' }}</strong>
                 </div>
-                <div class="d-flex justify-content-between">
+                <div class="d-flex flex-wrap justify-content-between gap-1">
                     <span>Member Since:</span>
                     <strong class="text-dark">{{ $user->created_at->format('M d, Y') }}</strong>
                 </div>

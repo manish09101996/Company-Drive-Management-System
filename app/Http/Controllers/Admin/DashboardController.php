@@ -9,6 +9,7 @@ use App\Models\Folder;
 use App\Models\ImportJob;
 use App\Models\User;
 use App\Services\PrivateStorageService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -23,6 +24,10 @@ class DashboardController extends Controller
 
     public function index(): View
     {
+        if (!Auth::user() || !Auth::user()->isSuperAdmin()) {
+            abort(403, 'Forbidden. Only the Super Admin can access the Admin Dashboard.');
+        }
+
         // 1. Basic Counts
         $totalFiles = File::count();
         $totalFolders = Folder::count();
@@ -69,6 +74,27 @@ class DashboardController extends Controller
         ];
         $fileTypes['Other'] = max(0, $totalFileBytes - array_sum($fileTypes));
 
+        // 6. All Employee Drives (displayed separately with name, email, counts, and storage)
+        $employeeDrives = Folder::whereNull('parent_id')
+            ->with('assignedUser:id,name,email,status')
+            ->orderBy('name')
+            ->get()
+            ->map(function (Folder $rootFolder) {
+                $descendantIds = $rootFolder->getAllDescendantIds();
+                $allFolderIds = array_merge([$rootFolder->id], $descendantIds);
+                $driveFilesCount = File::whereIn('folder_id', $allFolderIds)->count();
+                $driveBytes = (int) File::whereIn('folder_id', $allFolderIds)->sum('size_bytes');
+
+                return [
+                    'folder' => $rootFolder,
+                    'owner' => $rootFolder->assignedUser,
+                    'subfolders_count' => count($descendantIds),
+                    'files_count' => $driveFilesCount,
+                    'storage_bytes' => $driveBytes,
+                    'storage_formatted' => $this->storageService->formatBytes($driveBytes),
+                ];
+            });
+
         return view('admin.dashboard', compact(
             'totalFiles',
             'totalFolders',
@@ -83,7 +109,8 @@ class DashboardController extends Controller
             'activeImports',
             'recentImports',
             'importWarning',
-            'fileTypes'
+            'fileTypes',
+            'employeeDrives'
         ));
     }
 }

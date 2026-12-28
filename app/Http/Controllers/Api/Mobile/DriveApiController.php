@@ -111,8 +111,17 @@ class DriveApiController extends Controller
                 $filesQuery = File::where('name', 'like', "%{$search}%");
             } else {
                 $allowedIds = $this->getAccessibleFolderIds($user);
+                $sharedIds = \App\Models\FileUserPermission::where('user_id', $user->id)
+                    ->where('can_view', true)
+                    ->pluck('file_id')
+                    ->all();
                 $foldersQuery = Folder::whereIn('id', $allowedIds)->where('name', 'like', "%{$search}%");
-                $filesQuery = File::whereIn('folder_id', $allowedIds)->where('name', 'like', "%{$search}%");
+                $filesQuery = File::where(function ($q) use ($allowedIds, $sharedIds) {
+                    $q->whereIn('folder_id', $allowedIds);
+                    if (!empty($sharedIds)) {
+                        $q->orWhereIn('id', $sharedIds);
+                    }
+                })->where('name', 'like', "%{$search}%");
             }
         } elseif ($currentFolder) {
             $foldersQuery = Folder::where('parent_id', $currentFolder->id);
@@ -122,7 +131,11 @@ class DriveApiController extends Controller
             $filesQuery = File::whereNull('folder_id');
         } else {
             $foldersQuery = Folder::whereNull('parent_id')->where('assigned_user_id', $user->id);
-            $filesQuery = File::whereRaw('1 = 0');
+            $sharedIds = \App\Models\FileUserPermission::where('user_id', $user->id)
+                ->where('can_view', true)
+                ->pluck('file_id')
+                ->all();
+            $filesQuery = empty($sharedIds) ? File::whereRaw('1 = 0') : File::whereIn('id', $sharedIds);
         }
 
         if ($type !== '') {
@@ -145,7 +158,7 @@ class DriveApiController extends Controller
             $filesQuery->orderBy($sort, $order);
         }
 
-        $folders = $foldersQuery->withCount(['children', 'files'])->with('assignedUser:id,name')->get()
+        $folders = $foldersQuery->withCount(['children', 'files'])->with('assignedUser:id,name,email')->get()
             ->filter(fn (Folder $f) => $this->permissionService->canAccessFolder($user, $f, 'view'))
             ->values();
 
@@ -544,9 +557,8 @@ class DriveApiController extends Controller
 
     public function adminUsers(Request $request): JsonResponse
     {
-        $user = $request->user();
-        if (!$user->isSuperAdmin() && !$user->hasPermission('users.manage')) {
-            return response()->json(['success' => false, 'message' => 'Forbidden.'], 403);
+        if (!$request->user()->isSuperAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Forbidden. Super Admin access required.'], 403);
         }
 
         $users = User::with(['roles:id,name,slug', 'department:id,name'])
@@ -568,9 +580,8 @@ class DriveApiController extends Controller
 
     public function adminAuditLogs(Request $request): JsonResponse
     {
-        $user = $request->user();
-        if (!$user->isSuperAdmin() && !$user->hasPermission('audit.view')) {
-            return response()->json(['success' => false, 'message' => 'Forbidden.'], 403);
+        if (!$request->user()->isSuperAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Forbidden. Super Admin access required.'], 403);
         }
 
         $logs = AuditLog::with('user:id,name,email')
@@ -632,6 +643,7 @@ class DriveApiController extends Controller
             'children_count' => $folder->children_count ?? null,
             'files_count' => $folder->files_count ?? null,
             'assigned_user' => $folder->assignedUser?->name,
+            'assigned_user_email' => $folder->assignedUser?->email,
             'can_edit' => $this->permissionService->canAccessFolder($user, $folder, 'edit') && ($folder->parent_id !== null || $user->isSuperAdmin()),
             'can_delete' => $this->permissionService->canAccessFolder($user, $folder, 'delete') && ($folder->parent_id !== null || $user->isSuperAdmin()),
             'updated_at' => $folder->updated_at?->format('M d, Y H:i'),

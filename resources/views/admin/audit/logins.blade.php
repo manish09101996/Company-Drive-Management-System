@@ -38,8 +38,8 @@
 </div>
 
 <div class="card">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0 small">
+    <div class="table-responsive table-stack-mobile-wrap">
+        <table class="table table-hover align-middle mb-0 small table-stack-mobile">
             <thead class="table-light text-muted">
                 <tr>
                     <th>Timestamp</th>
@@ -54,25 +54,35 @@
             <tbody>
                 @forelse($loginEvents as $event)
                 <tr>
-                    <td class="text-muted">{{ $event->created_at->format('M d, Y H:i:s') }}</td>
-                    <td class="fw-semibold text-dark">{{ $event->email }}</td>
-                    <td>{{ $event->user?->name ?? 'Unregistered' }}</td>
-                    <td>
+                    <td class="mobile-cell-primary">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-1">
+                            <span class="fw-semibold text-dark text-break">{{ $event->email }}</span>
+                            @if($event->status === 'success')
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">Success</span>
+                            @else
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Failed</span>
+                            @endif
+                        </div>
+                        <div class="text-muted mt-1" style="font-size: 0.7rem;">{{ $event->created_at->format('M d, Y H:i:s') }}</div>
+                    </td>
+                    <td class="fw-semibold text-dark d-none d-md-table-cell">{{ $event->email }}</td>
+                    <td data-label="User"><span>{{ $event->user?->name ?? 'Unregistered' }}</span></td>
+                    <td class="d-none d-md-table-cell">
                         @if($event->status === 'success')
                             <span class="badge bg-success-subtle text-success border border-success-subtle">Success</span>
                         @else
                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Failed</span>
                         @endif
                     </td>
-                    <td class="font-monospace text-muted">{{ $event->ip_address }}</td>
-                    <td class="text-danger">{{ $event->failure_reason ?? '-' }}</td>
-                    <td class="text-muted text-truncate" style="max-width: 200px;" title="{{ $event->user_agent }}">
-                        {{ $event->user_agent }}
+                    <td class="font-monospace text-muted" data-label="IP"><span>{{ $event->ip_address }}</span></td>
+                    <td class="text-danger" data-label="Reason"><span>{{ $event->failure_reason ?? '-' }}</span></td>
+                    <td class="text-muted" data-label="Device">
+                        <span class="text-wrap-anywhere">{{ $event->user_agent }}</span>
                     </td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="7" class="text-center py-5 text-muted">No login events recorded.</td>
+                    <td colspan="7" class="text-center py-5 text-muted mobile-cell-empty">No login events recorded.</td>
                 </tr>
                 @endforelse
             </tbody>

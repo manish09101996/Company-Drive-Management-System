@@ -14,11 +14,11 @@
         body {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-            min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 1.5rem;
+            padding: calc(1rem + env(safe-area-inset-top, 0px)) 0.875rem calc(1rem + env(safe-area-inset-bottom, 0px));
         }
 
         .auth-card {
@@ -34,7 +34,7 @@
         .brand-header {
             background: #0f172a;
             color: #ffffff;
-            padding: 2.5rem 2rem 2rem;
+            padding: 1.75rem 1.25rem 1.5rem;
             text-align: center;
             border-bottom: 1px solid #334155;
         }
@@ -64,7 +64,7 @@
             <p class="text-secondary small mb-0">Document Management & Google Takeout Import Center</p>
         </div>
 
-        <div class="p-4 p-sm-5">
+        <div class="p-3 p-sm-5">
             @if(session('success'))
             <div class="alert alert-success alert-dismissible fade show small" role="alert">
                 {{ session('success') }}
@@ -130,6 +130,9 @@
                     <button type="button" class="btn btn-sm btn-dark fw-semibold px-3" data-bs-toggle="modal" data-bs-target="#iphoneInstallModal" id="loginIphoneBtn">
                         <i class="bi bi-apple me-1"></i> Install on iPhone
                     </button>
+                    <button type="button" class="btn btn-sm btn-primary fw-semibold px-3 d-none" id="loginNativeInstallBtn">
+                        <i class="bi bi-download me-1"></i> Quick Install App
+                    </button>
                 </div>
                 <div class="mt-2">
                     <a href="{{ route('mobile.download') }}" class="small text-primary text-decoration-none fw-semibold" style="font-size: 0.74rem;">
@@ -145,7 +148,7 @@
     </div>
 
     <!-- iPhone / iPad PWA Installation Instructions Modal -->
-    <div class="modal fade" id="iphoneInstallModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade pwa-hide-in-standalone" id="iphoneInstallModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg rounded-4">
                 <div class="modal-header bg-dark text-white rounded-top-4">
@@ -157,30 +160,143 @@
                         <img src="/pwa/apple-touch-icon.png" alt="Arkle Homes Drive" width="48" height="48" class="rounded-3 shadow-sm">
                         <div>
                             <div class="fw-bold small text-dark">Arkle Homes Drive</div>
-                            <div class="text-muted" style="font-size: 0.72rem;">No App Store &bull; No Apple Developer Fee &bull; Never Expires</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">No App Store &bull; No Apple Fee &bull; Never Expires</div>
                         </div>
                     </div>
-                    <ol class="small text-dark ps-3 mb-3" style="line-height: 1.8;">
-                        <li>Open this website in <strong>Safari</strong> on your iPhone or iPad.</li>
-                        <li>Tap the <strong>Share</strong> button (<i class="bi bi-box-arrow-up text-primary"></i>) at the bottom of Safari.</li>
-                        <li>Scroll down and tap <strong>Add to Home Screen</strong> (<i class="bi bi-plus-square text-primary"></i>).</li>
-                        <li>Tap <strong>Add</strong> in the top-right corner.</li>
-                        <li>Open <strong>Arkle Drive</strong> from your Home Screen — it runs full-screen like a native app!</li>
-                    </ol>
+
+                    <div id="iosNonSafariAlert" class="alert alert-warning py-2 px-3 small d-none mb-3">
+                        <div class="fw-semibold mb-1"><i class="bi bi-compass me-1"></i>Open in Safari to install</div>
+                        <div class="mb-2">You appear to be using an in-app or non-Safari browser. Copy this link and open it in <strong>Safari</strong>.</div>
+                        <button type="button" class="btn btn-sm btn-warning fw-semibold" id="copyUrlForSafariBtn">
+                            <i class="bi bi-clipboard me-1"></i> Copy Website Link
+                        </button>
+                    </div>
+
+                    <div class="d-flex flex-column gap-2 mb-3">
+                        <div class="pwa-step-card">
+                            <span class="pwa-step-icon share-pulse"><i class="bi bi-box-arrow-up"></i></span>
+                            <div class="small">
+                                <div class="fw-bold text-dark">1. Tap the Safari Share Icon</div>
+                                <div class="text-muted" id="iosShareLocationText" style="font-size: 0.75rem;">Located at the bottom toolbar of Safari.</div>
+                            </div>
+                        </div>
+                        <div class="pwa-step-card">
+                            <span class="pwa-step-icon bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-plus-square"></i></span>
+                            <div class="small">
+                                <div class="fw-bold text-dark">2. Tap "Add to Home Screen"</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">Scroll down inside the Share menu and choose it.</div>
+                            </div>
+                        </div>
+                        <div class="pwa-step-card">
+                            <span class="pwa-step-icon bg-success-subtle text-success border border-success-subtle"><i class="bi bi-check2-circle"></i></span>
+                            <div class="small">
+                                <div class="fw-bold text-dark">3. Tap "Add" &amp; Launch</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">Open <strong>Arkle Drive</strong> full-screen from your Home Screen.</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="alert alert-info py-2 px-3 small mb-0">
-                        <i class="bi bi-bell-fill me-1"></i> After opening from your Home Screen on <strong>iOS 16.4+</strong>, you can also enable Push Notifications inside the app.
+                        <i class="bi bi-bell-fill me-1"></i> On <strong>iOS 16.4+</strong>, you can enable Push Notifications after launching from your Home Screen.
                     </div>
                 </div>
-                <div class="modal-footer border-0 pt-0">
-                    <a href="{{ route('mobile.download') }}" class="btn btn-sm btn-outline-primary">Full Guide</a>
-                    <button type="button" class="btn btn-sm btn-primary px-4" data-bs-dismiss="modal">Got it</button>
+                <div class="modal-footer border-0 pt-0 justify-content-between">
+                    <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none px-0" id="iosDismissForeverBtn" data-bs-dismiss="modal">Don't show automatically</button>
+                    <div class="d-flex gap-2">
+                        <a href="{{ route('mobile.download') }}" class="btn btn-sm btn-outline-primary">Full Guide</a>
+                        <button type="button" class="btn btn-sm btn-primary px-4" data-bs-dismiss="modal">Got it</button>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- Subtle Safari Share Icon Pointer (shown only with the guide modal on iPhone/iPad) -->
+    <div id="iosSafariPointer" class="pwa-safari-pointer pwa-hide-in-standalone" aria-hidden="true">
+        <i class="bi bi-box-arrow-up text-info"></i>
+        <span id="iosSafariPointerText">Tap Share below</span>
+        <i class="bi bi-arrow-down text-info" id="iosSafariPointerArrow"></i>
+    </div>
+
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/pwa/pwa.js"></script>
+    <script>
+        (function () {
+            const pwa = window.ArklePWA;
+            if (!pwa || pwa.isStandalone) return;
+
+            const modalEl = document.getElementById('iphoneInstallModal');
+            const pointerEl = document.getElementById('iosSafariPointer');
+            const shareLocEl = document.getElementById('iosShareLocationText');
+            const nonSafariAlert = document.getElementById('iosNonSafariAlert');
+            const nativeBtn = document.getElementById('loginNativeInstallBtn');
+
+            // Update instructions specifically for iPad vs iPhone
+            if (pwa.isIPad && shareLocEl) {
+                shareLocEl.textContent = 'Located in the top-right toolbar of Safari on iPad.';
+            }
+            if (pwa.isIOS && !pwa.isIOSSafari && nonSafariAlert) {
+                nonSafariAlert.classList.remove('d-none');
+            }
+
+            // Copy URL helper for non-Safari iOS users
+            document.getElementById('copyUrlForSafariBtn')?.addEventListener('click', function () {
+                const url = window.location.origin + '/login';
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(url).then(() => { this.textContent = 'Copied! Open in Safari'; });
+                } else {
+                    prompt('Copy and open in Safari:', url);
+                }
+            });
+
+            // Show pointer toward Safari Share button while the modal is open
+            if (modalEl && pointerEl) {
+                modalEl.addEventListener('shown.bs.modal', () => {
+                    if (pwa.isIPad) {
+                        pointerEl.className = 'pwa-safari-pointer pwa-hide-in-standalone show-ipad';
+                        document.getElementById('iosSafariPointerText').textContent = 'Tap Share at top-right';
+                        document.getElementById('iosSafariPointerArrow').className = 'bi bi-arrow-up text-info';
+                    } else if (pwa.isIOS) {
+                        pointerEl.className = 'pwa-safari-pointer pwa-hide-in-standalone show-iphone';
+                        document.getElementById('iosSafariPointerText').textContent = 'Tap Share below';
+                        document.getElementById('iosSafariPointerArrow').className = 'bi bi-arrow-down text-info';
+                    }
+                });
+                modalEl.addEventListener('hidden.bs.modal', () => {
+                    pointerEl.className = 'pwa-safari-pointer pwa-hide-in-standalone';
+                    // Remember dismissal so we don't repeatedly disturb the user on future visits
+                    pwa.dismissIosGuide();
+                });
+            }
+
+            document.getElementById('iosDismissForeverBtn')?.addEventListener('click', () => pwa.dismissIosGuide());
+
+            // Auto-open the Add to Home Screen guide on FIRST visit for iPhone/iPad users only
+            if (pwa.isIOS && !pwa.hasDismissedIosGuide() && modalEl) {
+                setTimeout(() => {
+                    if (!pwa.isStandalone) {
+                        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                    }
+                }, 700);
+            }
+
+            // Show native browser install prompt button when supported (Android Chrome / Desktop Chrome / Edge)
+            function showNativeInstallIfReady() {
+                if (pwa.deferredInstallPrompt && !pwa.isStandalone && nativeBtn) {
+                    nativeBtn.classList.remove('d-none');
+                }
+            }
+            window.addEventListener('arkle-pwa-install-available', showNativeInstallIfReady);
+            showNativeInstallIfReady();
+
+            nativeBtn?.addEventListener('click', async () => {
+                const res = await pwa.promptNativeInstall();
+                if (res.outcome === 'accepted') {
+                    nativeBtn.classList.add('d-none');
+                }
+            });
+        })();
+    </script>
 </body>
 </html>

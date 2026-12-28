@@ -5,7 +5,7 @@
 @section('content')
 <div class="row justify-content-center">
     <div class="col-lg-10">
-        <div class="d-flex align-items-center justify-content-between mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
             <div>
                 <h4 class="fw-bold mb-1"><i class="bi bi-shield-check text-primary me-2"></i>Configure Role: {{ $role->name }}</h4>
                 <p class="text-muted small mb-0">Select the capabilities and operational permissions granted to users with this role.</p>
@@ -19,7 +19,7 @@
             @csrf
             @method('PUT')
 
-            <div class="card p-4 mb-4">
+            <div class="card p-3 p-md-4 mb-4">
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">Role Name</label>
@@ -67,7 +67,7 @@
                 </div>
             </div>
 
-            <div class="d-flex justify-content-end gap-2">
+            <div class="d-flex flex-wrap justify-content-end gap-2">
                 <a href="{{ route('roles.index') }}" class="btn btn-light">Cancel</a>
                 <button type="submit" class="btn btn-primary px-4 fw-semibold">Save Permissions</button>
             </div>

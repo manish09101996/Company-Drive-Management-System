@@ -82,7 +82,7 @@ class MobileApiTest extends TestCase
     public function test_mobile_drive_respects_employee_folder_isolation(): void
     {
         $garimaToken = $this->issueToken($this->garima);
-        $adminToken = $this->issueToken($this->admin);
+        $ishanToken = $this->issueToken($this->ishan);
 
         // Garima only sees her folder at root
         $this->withHeader('Authorization', "Bearer {$garimaToken}")
@@ -96,30 +96,29 @@ class MobileApiTest extends TestCase
             ->getJson("/api/mobile/v1/drive?folder_uuid={$this->ishanFolder->uuid}")
             ->assertStatus(403);
 
-        // Super Admin sees all 5 main folders
-        $res = $this->withHeader('Authorization', "Bearer {$adminToken}")
+        // Ishan (sole Super Admin) sees all 5 main folders with emails
+        $res = $this->withHeader('Authorization', "Bearer {$ishanToken}")
             ->getJson('/api/mobile/v1/drive')
             ->assertOk();
         $this->assertGreaterThanOrEqual(5, count($res->json('folders')));
+        $this->assertNotEmpty($res->json('folders.0.assigned_user_email'));
 
-        // Super Admin and users with users.manage (e.g. CEO) can access admin endpoints
-        $this->withHeader('Authorization', "Bearer {$adminToken}")
+        // Ishan can access admin endpoints
+        $this->withHeader('Authorization', "Bearer {$ishanToken}")
             ->getJson('/api/mobile/v1/admin/users')
             ->assertOk();
 
-        // Standard employee without users.manage is blocked from admin endpoints
-        $plainEmployee = User::create([
-            'name' => 'Test Employee',
-            'email' => 'emp-' . Str::random(6) . '@arklehomes.com.au',
-            'password' => bcrypt('Secret123!'),
-            'status' => 'active',
-        ]);
-        $empToken = $this->issueToken($plainEmployee);
-        $this->withHeader('Authorization', "Bearer {$empToken}")
+        // Non-Super Admin employees (including Garima and admin@arklehomes.com.au) get 403
+        $this->withHeader('Authorization', "Bearer {$garimaToken}")
             ->getJson('/api/mobile/v1/admin/users')
             ->assertStatus(403);
-        $this->withHeader('Authorization', "Bearer {$empToken}")
+        $this->withHeader('Authorization', "Bearer {$garimaToken}")
             ->getJson('/api/mobile/v1/admin/audit-logs')
+            ->assertStatus(403);
+
+        $adminEmpToken = $this->issueToken($this->admin);
+        $this->withHeader('Authorization', "Bearer {$adminEmpToken}")
+            ->getJson('/api/mobile/v1/admin/users')
             ->assertStatus(403);
     }
 
@@ -139,9 +138,9 @@ class MobileApiTest extends TestCase
 
         $fileId = $res->json('file.id');
 
-        // Admin received notification
+        // Ishan (Super Admin) received notification
         $this->assertDatabaseHas('mobile_notifications', [
-            'user_id' => $this->admin->id,
+            'user_id' => $this->ishan->id,
             'type' => 'file_uploaded',
         ]);
 
@@ -156,9 +155,10 @@ class MobileApiTest extends TestCase
         // Signed URL streams file cleanly for native viewer
         $this->get($previewUrl)->assertOk();
 
-        // Ishan cannot view Garima's file via API
-        $ishanToken = $this->issueToken($this->ishan);
-        $this->withHeader('Authorization', "Bearer {$ishanToken}")
+        // Sean (another employee) cannot view Garima's file via API
+        $sean = User::where('email', 'sean@arklehomes.com.au')->firstOrFail();
+        $seanToken = $this->issueToken($sean);
+        $this->withHeader('Authorization', "Bearer {$seanToken}")
             ->getJson("/api/mobile/v1/files/{$fileId}")
             ->assertStatus(403);
     }

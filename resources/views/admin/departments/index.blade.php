@@ -16,8 +16,8 @@
 </div>
 
 <div class="card">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+    <div class="table-responsive table-stack-mobile-wrap">
+        <table class="table table-hover align-middle mb-0 table-stack-mobile">
             <thead class="table-light small text-muted">
                 <tr>
                     <th>Code</th>
@@ -33,20 +33,34 @@
             <tbody>
                 @forelse($departments as $dept)
                 <tr>
-                    <td class="fw-bold font-monospace text-primary">{{ $dept->code }}</td>
-                    <td class="fw-semibold text-dark">{{ $dept->name }}</td>
-                    <td class="small text-muted">{{ $dept->description ?? '-' }}</td>
-                    <td class="small">{{ $dept->users_count }}</td>
-                    <td class="small">{{ $dept->folders_count }}</td>
-                    <td class="small">{{ $dept->files_count }}</td>
-                    <td>
+                    <td class="mobile-cell-primary">
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <div>
+                                <span class="fw-bold font-monospace text-primary me-2">{{ $dept->code }}</span>
+                                <span class="fw-semibold text-dark d-md-none">{{ $dept->name }}</span>
+                            </div>
+                            <span class="d-md-none">
+                                @if($dept->is_active)
+                                    <span class="badge bg-success-subtle text-success">Active</span>
+                                @else
+                                    <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
+                                @endif
+                            </span>
+                        </div>
+                    </td>
+                    <td class="fw-semibold text-dark d-none d-md-table-cell">{{ $dept->name }}</td>
+                    <td class="small text-muted" data-label="Description"><span>{{ $dept->description ?? '-' }}</span></td>
+                    <td class="small" data-label="Users"><span>{{ $dept->users_count }}</span></td>
+                    <td class="small" data-label="Folders"><span>{{ $dept->folders_count }}</span></td>
+                    <td class="small" data-label="Files"><span>{{ $dept->files_count }}</span></td>
+                    <td class="d-none d-md-table-cell">
                         @if($dept->is_active)
                             <span class="badge bg-success-subtle text-success">Active</span>
                         @else
                             <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
                         @endif
                     </td>
-                    <td class="text-end">
+                    <td class="text-end mobile-cell-actions">
                         <button class="btn btn-sm btn-light border" onclick="openEditDeptModal({{ $dept->id }}, '{{ addslashes($dept->name) }}', '{{ $dept->code }}', '{{ addslashes($dept->description ?? '') }}', {{ $dept->is_active ? '1' : '0' }})">
                             <i class="bi bi-pencil me-1"></i> Edit
                         </button>
@@ -54,7 +68,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="8" class="text-center py-5 text-muted small">No departments configured yet.</td>
+                    <td colspan="8" class="text-center py-5 text-muted small mobile-cell-empty">No departments configured yet.</td>
                 </tr>
                 @endforelse
             </tbody>

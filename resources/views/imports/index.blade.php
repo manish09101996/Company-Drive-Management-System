@@ -18,12 +18,12 @@
 <!-- Archives Detected in Company Drive (Top Priority) -->
 @if(isset($existingZipFiles) && $existingZipFiles->count() > 0)
 <div class="card mb-4 border-primary shadow-sm">
-    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center py-2">
+    <div class="card-header bg-primary text-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
         <h6 class="mb-0 fw-semibold"><i class="bi bi-file-earmark-zip-fill me-2"></i>Uploaded ZIP Archives in Company Drive ({{ $existingZipFiles->count() }})</h6>
         <span class="badge bg-white text-primary fw-bold">1-Click Direct Extractor</span>
     </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+    <div class="table-responsive table-stack-mobile-wrap">
+        <table class="table table-hover align-middle mb-0 table-stack-mobile">
             <thead class="table-light small text-muted">
                 <tr>
                     <th>Archive Name</th>
@@ -31,27 +31,27 @@
                     <th>Size</th>
                     <th>Uploaded By</th>
                     <th>Status</th>
-                    <th class="text-end" style="min-width: 200px;">Actions</th>
+                    <th class="text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($existingZipFiles as $zipFile)
                 <tr>
-                    <td>
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="bi bi-file-earmark-zip text-primary fs-3"></i>
-                            <div>
-                                <span class="fw-semibold text-dark">{{ $zipFile->name }}</span>
+                    <td class="mobile-cell-primary">
+                        <div class="d-flex align-items-center gap-2" style="min-width: 0;">
+                            <i class="bi bi-file-earmark-zip text-primary fs-3 flex-shrink-0"></i>
+                            <div style="min-width: 0;">
+                                <span class="fw-semibold text-dark text-wrap-anywhere">{{ $zipFile->name }}</span>
                                 <div class="text-muted small font-monospace" style="font-size: 0.7rem;">{{ substr($zipFile->checksum_sha256, 0, 16) }}...</div>
                             </div>
                         </div>
                     </td>
-                    <td class="small text-muted">
-                        <i class="bi bi-folder2 text-secondary me-1"></i>{{ $zipFile->folder?->name ?? 'Root Storage' }}
+                    <td class="small text-muted" data-label="Folder">
+                        <span><i class="bi bi-folder2 text-secondary me-1"></i>{{ $zipFile->folder?->name ?? 'Root Storage' }}</span>
                     </td>
-                    <td class="small fw-semibold text-dark">{{ $zipFile->formatted_size }}</td>
-                    <td class="small text-muted">{{ $zipFile->uploader?->name ?? 'System' }}</td>
-                    <td>
+                    <td class="small fw-semibold text-dark" data-label="Size"><span>{{ $zipFile->formatted_size }}</span></td>
+                    <td class="small text-muted" data-label="Uploader"><span>{{ $zipFile->uploader?->name ?? 'System' }}</span></td>
+                    <td data-label="Status">
                         @if($zipFile->import_job && $zipFile->import_job->status === 'completed')
                             <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Extracted (100%)</span>
                         @elseif($zipFile->import_job && in_array($zipFile->import_job->status, ['processing', 'manifest_ready']))
@@ -60,8 +60,8 @@
                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Ready to Extract</span>
                         @endif
                     </td>
-                    <td class="text-end">
-                        <div class="d-flex gap-1 justify-content-end align-items-center">
+                    <td class="text-end mobile-cell-actions">
+                        <div class="d-flex flex-wrap gap-1 justify-content-end align-items-center">
                             @if($zipFile->import_job)
                                 @if($zipFile->import_job->status === 'completed')
                                     <a href="{{ $zipFile->import_job->destinationFolder ? route('drive.index', $zipFile->import_job->destinationFolder->uuid) : route('drive.index') }}" class="btn btn-sm btn-success fw-semibold shadow-sm" title="View Extracted Files in Drive">
@@ -91,12 +91,12 @@
 
 <!-- Import & Extraction Jobs Table -->
 <div class="card mb-4 shadow-sm">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
         <h6 class="mb-0 fw-bold"><i class="bi bi-list-task me-2 text-primary"></i>Extraction & Takeout Import Jobs</h6>
         <span class="badge bg-light text-dark border">{{ $jobs->total() }} Total Jobs</span>
     </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+    <div class="table-responsive table-stack-mobile-wrap">
+        <table class="table table-hover align-middle mb-0 table-stack-mobile">
             <thead class="table-light small text-muted">
                 <tr>
                     <th>Job Title / Archive</th>
@@ -111,12 +111,12 @@
             <tbody>
                 @forelse($jobs as $job)
                 <tr>
-                    <td>
-                        <div class="fw-semibold text-dark">{{ $job->title }}</div>
-                        <div class="text-muted font-monospace" style="font-size: 0.72rem;">{{ $job->archive_filename }}</div>
+                    <td class="mobile-cell-primary">
+                        <div class="fw-semibold text-dark text-wrap-anywhere">{{ $job->title }}</div>
+                        <div class="text-muted font-monospace text-break" style="font-size: 0.72rem;">{{ $job->archive_filename }}</div>
                     </td>
-                    <td class="small fw-semibold text-dark">{{ $job->formatted_size }}</td>
-                    <td>
+                    <td class="small fw-semibold text-dark" data-label="Size"><span>{{ $job->formatted_size }}</span></td>
+                    <td data-label="Status">
                         @php
                             $badgeClass = match($job->status) {
                                 'pending' => 'bg-secondary',
@@ -132,21 +132,23 @@
                         @endphp
                         <span class="badge {{ $badgeClass }}">{{ str_replace('_', ' ', strtoupper($job->status)) }}</span>
                     </td>
-                    <td style="width: 170px;">
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="progress flex-grow-1" style="height: 8px;">
-                                <div class="progress-bar {{ $job->status === 'completed' ? 'bg-success' : 'bg-primary' }}" style="width: {{ $job->progress_percentage }}%"></div>
+                    <td data-label="Progress">
+                        <div style="min-width: 120px; width: 100%; max-width: 170px;">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress flex-grow-1" style="height: 8px;">
+                                    <div class="progress-bar {{ $job->status === 'completed' ? 'bg-success' : 'bg-primary' }}" style="width: {{ $job->progress_percentage }}%"></div>
+                                </div>
+                                <span class="small fw-semibold text-dark" style="font-size: 0.75rem;">{{ $job->progress_percentage }}%</span>
                             </div>
-                            <span class="small fw-semibold text-dark" style="font-size: 0.75rem;">{{ $job->progress_percentage }}%</span>
-                        </div>
-                        <div class="text-muted" style="font-size: 0.7rem;">
-                            {{ number_format($job->imported_entries) }} / {{ number_format($job->total_entries) }} items
+                            <div class="text-muted" style="font-size: 0.7rem;">
+                                {{ number_format($job->imported_entries) }} / {{ number_format($job->total_entries) }} items
+                            </div>
                         </div>
                     </td>
-                    <td class="small text-muted">{{ $job->destinationFolder?->name ?? 'Root Storage' }}</td>
-                    <td class="small text-muted">{{ $job->created_at->format('M d, Y H:i') }}</td>
-                    <td class="text-end">
-                        <div class="btn-group btn-group-sm">
+                    <td class="small text-muted" data-label="Target"><span>{{ $job->destinationFolder?->name ?? 'Root Storage' }}</span></td>
+                    <td class="small text-muted" data-label="Created"><span>{{ $job->created_at->format('M d, Y H:i') }}</span></td>
+                    <td class="text-end mobile-cell-actions">
+                        <div class="d-flex flex-wrap gap-1 justify-content-end">
                             @if($job->status === 'completed')
                             <a href="{{ $job->destinationFolder ? route('drive.index', $job->destinationFolder->uuid) : route('drive.index') }}" class="btn btn-success fw-semibold" title="View Extracted Files in Drive">
                                 <i class="bi bi-folder2-open me-1"></i> Drive
@@ -178,7 +180,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="7" class="text-center py-4 text-muted small">
+                    <td colspan="7" class="text-center py-4 text-muted small mobile-cell-empty">
                         <i class="bi bi-box-arrow-in-down display-4 text-secondary d-block mb-2"></i>
                         No Google Takeout imports yet. Select a Takeout ZIP file below to begin.
                     </td>
@@ -207,7 +209,7 @@
                     <i class="bi bi-file-earmark-zip display-4 text-primary d-block mb-2"></i>
                     <h6 class="fw-bold">Upload Takeout ZIP from Computer</h6>
                     <p class="text-muted small mb-3">Resumable 4 MB chunks (safe for 10–50 GB files)</p>
-                    <input type="file" id="archiveInput" accept=".zip" class="form-control d-inline-block w-auto">
+                    <input type="file" id="archiveInput" accept=".zip" class="form-control w-100 mx-auto" style="max-width: 340px;">
                 </div>
 
                 <div class="mb-3 d-none" id="uploadProgressSection">
@@ -231,7 +233,7 @@
     <!-- Storage Status & Health -->
     <div class="col-lg-7">
         <div class="card h-100 shadow-sm">
-            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+            <div class="card-header bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h6 class="mb-0 fw-semibold"><i class="bi bi-hdd-network text-info me-2"></i>Hostinger Server Storage Capacity (50 GB NVMe)</h6>
                 <span class="badge bg-success-subtle text-success border border-success-subtle">
                     <i class="bi bi-check-circle-fill me-1"></i>Healthy ({{ $storageStats['free_formatted'] }} Free)
@@ -280,7 +282,7 @@
 
                 <div class="small text-muted">
                     <div class="fw-semibold text-dark mb-1"><i class="bi bi-terminal me-1"></i>Command Line / Background Worker:</div>
-                    <p class="mb-0 font-monospace bg-light p-2 rounded border">
+                    <p class="mb-0 font-monospace bg-light p-2 rounded border text-break">
                         php artisan drive:import-process
                     </p>
                     <div class="mt-1" style="font-size: 0.75rem;">Can be scheduled in Hostinger cPanel cron to process batches in the background automatically!</div>

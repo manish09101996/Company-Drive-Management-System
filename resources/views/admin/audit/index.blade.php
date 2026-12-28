@@ -46,8 +46,8 @@
 
 <!-- Audit Trail Table -->
 <div class="card">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0 small">
+    <div class="table-responsive table-stack-mobile-wrap">
+        <table class="table table-hover align-middle mb-0 small table-stack-mobile">
             <thead class="table-light text-muted">
                 <tr>
                     <th>Timestamp</th>
@@ -61,27 +61,34 @@
             <tbody>
                 @forelse($logs as $log)
                 <tr>
-                    <td class="text-muted">{{ $log->created_at->format('M d, Y H:i:s') }}</td>
-                    <td class="fw-semibold text-dark">{{ $log->user?->name ?? 'System' }}</td>
-                    <td>
+                    <td class="mobile-cell-primary">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-1">
+                            <span class="badge bg-light text-dark border">{{ $log->action }}</span>
+                            <span class="text-muted">{{ $log->created_at->format('M d, Y H:i:s') }}</span>
+                        </div>
+                    </td>
+                    <td class="fw-semibold text-dark" data-label="User"><span>{{ $log->user?->name ?? 'System' }}</span></td>
+                    <td class="d-none d-md-table-cell">
                         <span class="badge bg-light text-dark border">{{ $log->action }}</span>
                     </td>
-                    <td>
-                        <span class="text-secondary">{{ $log->resource_type ?? '-' }}</span>
-                        @if($log->resource_id)
-                            <span class="text-muted">#{{ $log->resource_id }}</span>
-                        @endif
+                    <td data-label="Resource">
+                        <span>
+                            <span class="text-secondary">{{ $log->resource_type ?? '-' }}</span>
+                            @if($log->resource_id)
+                                <span class="text-muted">#{{ $log->resource_id }}</span>
+                            @endif
+                        </span>
                     </td>
-                    <td class="font-monospace text-muted">{{ $log->ip_address ?? '-' }}</td>
-                    <td class="text-end">
-                        <button type="button" class="btn btn-sm btn-light border py-0 px-2" onclick="showDetailsModal('{{ $log->action }}', {{ json_encode($log->details) }})">
+                    <td class="font-monospace text-muted" data-label="IP"><span>{{ $log->ip_address ?? '-' }}</span></td>
+                    <td class="text-end mobile-cell-actions">
+                        <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="showDetailsModal('{{ $log->action }}', {{ json_encode($log->details) }})">
                             <i class="bi bi-eye"></i> Inspect
                         </button>
                     </td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="6" class="text-center py-5 text-muted">No audit logs match your filter criteria.</td>
+                    <td colspan="6" class="text-center py-5 text-muted mobile-cell-empty">No audit logs match your filter criteria.</td>
                 </tr>
                 @endforelse
             </tbody>
@@ -104,7 +111,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <pre class="bg-light p-3 rounded font-monospace small mb-0" id="detailsJsonContent" style="max-height: 400px; overflow-y: auto;"></pre>
+                <pre class="bg-light p-3 rounded font-monospace small mb-0 text-wrap-anywhere" id="detailsJsonContent" style="max-height: 400px; overflow-y: auto; white-space: pre-wrap;"></pre>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>

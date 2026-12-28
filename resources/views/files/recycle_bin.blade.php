@@ -45,8 +45,8 @@
 
 <!-- Deleted Items Table -->
 <div class="card">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+    <div class="table-responsive table-stack-mobile-wrap">
+        <table class="table table-hover align-middle mb-0 table-stack-mobile">
             <thead class="table-light small text-muted">
                 <tr>
                     <th style="width: 40px;"></th>
@@ -62,23 +62,32 @@
             <tbody>
                 @forelse($items as $item)
                 <tr>
-                    <td class="text-center">
+                    <td class="text-center d-none d-md-table-cell">
                         @if($item->item_type === 'folder')
                             <i class="bi bi-folder-fill fs-5 text-secondary"></i>
                         @else
                             <i class="bi bi-file-earmark fs-5 text-secondary"></i>
                         @endif
                     </td>
-                    <td>
-                        <div class="fw-semibold text-dark">{{ $item->original_name }}</div>
+                    <td class="mobile-cell-primary">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="d-md-none flex-shrink-0">
+                                @if($item->item_type === 'folder')
+                                    <i class="bi bi-folder-fill fs-5 text-secondary"></i>
+                                @else
+                                    <i class="bi bi-file-earmark fs-5 text-secondary"></i>
+                                @endif
+                            </span>
+                            <div class="fw-semibold text-dark text-wrap-anywhere">{{ $item->original_name }}</div>
+                        </div>
                     </td>
-                    <td>
+                    <td data-label="Type">
                         <span class="badge bg-light text-dark border text-capitalize">{{ $item->item_type }}</span>
                     </td>
-                    <td class="small fw-semibold text-dark">{{ $item->formatted_size }}</td>
-                    <td class="small text-muted">{{ $item->deleter?->name ?? 'User' }}</td>
-                    <td class="small text-muted">{{ $item->deleted_at->format('M d, Y H:i') }}</td>
-                    <td class="small">
+                    <td class="small fw-semibold text-dark" data-label="Size"><span>{{ $item->formatted_size }}</span></td>
+                    <td class="small text-muted" data-label="Deleted By"><span>{{ $item->deleter?->name ?? 'User' }}</span></td>
+                    <td class="small text-muted" data-label="Deleted At"><span>{{ $item->deleted_at->format('M d, Y H:i') }}</span></td>
+                    <td class="small" data-label="Expires">
                         @php
                             $daysLeft = max(0, now()->diffInDays($item->expires_at, false));
                         @endphp
@@ -88,18 +97,18 @@
                             <span class="badge bg-danger-subtle text-danger">{{ $daysLeft }} days left</span>
                         @endif
                     </td>
-                    <td class="text-end">
-                        <div class="btn-group btn-group-sm">
+                    <td class="text-end mobile-cell-actions">
+                        <div class="d-flex gap-1 justify-content-end">
                             <form action="{{ route('recycle-bin.restore', $item->id) }}" method="POST" class="d-inline">
                                 @csrf
-                                <button type="submit" class="btn btn-light border text-success" title="Restore Item">
+                                <button type="submit" class="btn btn-sm btn-light border text-success" title="Restore Item">
                                     <i class="bi bi-arrow-counterclockwise me-1"></i> Restore
                                 </button>
                             </form>
                             <form action="{{ route('recycle-bin.force', $item->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Permanently delete \'{{ $item->original_name }}\'? This cannot be undone.');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-light border text-danger" title="Permanently Delete">
+                                <button type="submit" class="btn btn-sm btn-light border text-danger" title="Permanently Delete">
                                     <i class="bi bi-trash3"></i>
                                 </button>
                             </form>
@@ -108,7 +117,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="8" class="text-center py-5 text-muted small">
+                    <td colspan="8" class="text-center py-5 text-muted small mobile-cell-empty">
                         <i class="bi bi-trash3 display-4 text-secondary d-block mb-2"></i>
                         Recycle Bin is currently empty.
                     </td>

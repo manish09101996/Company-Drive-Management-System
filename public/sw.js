@@ -2,7 +2,7 @@
  * Security rule: NEVER cache confidential documents, authenticated HTML,
  * API responses, or private file previews. Only cache safe static shell assets.
  */
-const CACHE_VERSION = 'arkle-drive-pwa-v1.0.1';
+const CACHE_VERSION = 'arkle-drive-pwa-v1.0.3';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const PRECACHE_ASSETS = [
@@ -10,6 +10,7 @@ const PRECACHE_ASSETS = [
   '/manifest.webmanifest',
   '/pwa/pwa.css',
   '/pwa/pwa.js',
+  '/pwa/pdf-viewer.js',
   '/pwa/icon-192x192.png',
   '/pwa/icon-512x512.png',
   '/pwa/apple-touch-icon.png',

@@ -5,6 +5,13 @@
 (function () {
   'use strict';
 
+  const ua = navigator.userAgent || '';
+  const isIPad = /ipad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isIPhone = /iphone|ipod/i.test(ua);
+  const isIOS = isIPhone || isIPad;
+  const isAndroid = /android/i.test(ua);
+  const isIOSSafari = isIOS && /safari/i.test(ua) && !/crios|fxios|edgios|opios|fban|fbav|instagram|whatsapp/i.test(ua);
+
   const isStandalone =
     window.matchMedia('(display-mode: standalone)').matches ||
     window.navigator.standalone === true;
@@ -13,22 +20,81 @@
     document.documentElement.classList.add('is-pwa-standalone');
   }
 
+  // Listen if app transitions to standalone display mode
+  try {
+    window.matchMedia('(display-mode: standalone)').addEventListener('change', (e) => {
+      if (e.matches) {
+        window.ArklePWA.isStandalone = true;
+        document.documentElement.classList.add('is-pwa-standalone');
+      }
+    });
+  } catch {}
+
+  const DISMISS_KEYS = {
+    IOS_MODAL: 'ahd_ios_install_dismissed',
+    BANNER: 'ahd_hide_install_banner',
+  };
+
   // Expose helper for templates & install buttons
   window.ArklePWA = {
     isStandalone: isStandalone,
-    isIOS: /iphone|ipad|ipod/i.test(navigator.userAgent || ''),
-    isAndroid: /android/i.test(navigator.userAgent || ''),
+    isIOS: isIOS,
+    isIPhone: isIPhone,
+    isIPad: isIPad,
+    isIOSSafari: isIOSSafari,
+    isAndroid: isAndroid,
     deferredInstallPrompt: null,
     waitingWorker: null,
     vapidPublicKey: null,
+    hasDismissedIosGuide: function () {
+      try {
+        return localStorage.getItem(DISMISS_KEYS.IOS_MODAL) === '1';
+      } catch {
+        return false;
+      }
+    },
+    dismissIosGuide: function () {
+      try {
+        localStorage.setItem(DISMISS_KEYS.IOS_MODAL, '1');
+      } catch {}
+    },
+    promptNativeInstall: async function () {
+      const promptEvt = window.ArklePWA.deferredInstallPrompt;
+      if (!promptEvt) return { outcome: 'unavailable' };
+      try {
+        promptEvt.prompt();
+        const choice = await promptEvt.userChoice;
+        window.ArklePWA.deferredInstallPrompt = null;
+        if (choice && choice.outcome === 'accepted') {
+          document.documentElement.classList.add('is-pwa-standalone');
+          window.ArklePWA.dismissIosGuide();
+        }
+        return choice || { outcome: 'dismissed' };
+      } catch {
+        return { outcome: 'error' };
+      }
+    },
   };
 
   window.arkleActiveUploads = window.arkleActiveUploads || 0;
 
-  // Capture Android Chrome install prompt if triggered
+  // Capture native browser install prompt (Chrome, Edge, Android Chrome)
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
+    if (window.ArklePWA.isStandalone) return;
     window.ArklePWA.deferredInstallPrompt = e;
+    window.dispatchEvent(new CustomEvent('arkle-pwa-install-available'));
+  });
+
+  // Hide all install prompts immediately after successful installation
+  window.addEventListener('appinstalled', () => {
+    window.ArklePWA.isStandalone = true;
+    window.ArklePWA.deferredInstallPrompt = null;
+    document.documentElement.classList.add('is-pwa-standalone');
+    try {
+      localStorage.setItem(DISMISS_KEYS.BANNER, '1');
+      localStorage.setItem(DISMISS_KEYS.IOS_MODAL, '1');
+    } catch {}
   });
 
   // Connectivity indicator (Offline / Back Online auto-reconnect)

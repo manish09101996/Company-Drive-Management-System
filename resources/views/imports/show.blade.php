@@ -54,9 +54,9 @@
 
 <!-- Completion Banner -->
 @if($job->status === 'completed')
-<div class="alert alert-success d-flex align-items-center justify-content-between mb-4 shadow-sm" role="alert">
-    <div class="d-flex align-items-center">
-        <i class="bi bi-check-circle-fill fs-3 text-success me-3"></i>
+<div class="alert alert-success d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 mb-4 shadow-sm" role="alert">
+    <div class="d-flex align-items-start align-items-md-center gap-2">
+        <i class="bi bi-check-circle-fill fs-3 text-success flex-shrink-0"></i>
         <div>
             <h6 class="fw-bold mb-0">Extraction Completed Successfully!</h6>
             <div class="small text-secondary">
@@ -68,7 +68,7 @@
             </div>
         </div>
     </div>
-    <a href="{{ $job->destinationFolder ? route('drive.index', $job->destinationFolder->uuid) : route('drive.index') }}" class="btn btn-sm btn-success fw-semibold">
+    <a href="{{ $job->destinationFolder ? route('drive.index', $job->destinationFolder->uuid) : route('drive.index') }}" class="btn btn-sm btn-success fw-semibold flex-shrink-0">
         Open in Drive &rarr;
     </a>
 </div>
@@ -95,9 +95,9 @@
             </div>
             <div class="card-body">
                 <ul class="list-group list-group-flush small mb-3">
-                    <li class="list-group-item d-flex justify-content-between px-0">
+                    <li class="list-group-item d-flex flex-wrap justify-content-between gap-1 px-0">
                         <span class="text-muted">Archive Filename:</span>
-                        <strong class="text-dark font-monospace text-truncate" style="max-width: 220px;" title="{{ $job->archive_filename }}">{{ $job->archive_filename }}</strong>
+                        <strong class="text-dark font-monospace text-break" title="{{ $job->archive_filename }}">{{ $job->archive_filename }}</strong>
                     </li>
                     <li class="list-group-item d-flex justify-content-between px-0">
                         <span class="text-muted">Compressed Size:</span>
@@ -158,7 +158,7 @@
     <!-- Live Batch Processing Controller -->
     <div class="col-lg-7">
         <div class="card h-100">
-            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+            <div class="card-header bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h6 class="mb-0 fw-semibold"><i class="bi bi-play-circle me-2 text-primary"></i>Extraction Runner (Controlled Batches)</h6>
                 <span class="badge bg-light text-dark border">Shared Hosting Safe (50/batch)</span>
             </div>
@@ -230,7 +230,7 @@
                 </div>
 
                 <!-- 5-Metric Counter Grid -->
-                <div class="row g-2 text-center small mb-3">
+                <div class="row row-cols-3 row-cols-sm-5 g-2 text-center small mb-3">
                     <div class="col">
                         <div class="card p-2 bg-light border-0">
                             <div class="text-muted" style="font-size: 0.68rem; font-weight: 700;">EXTRACTED</div>
@@ -282,8 +282,8 @@
                     @endif
                 </div>
 
-                <div class="d-flex justify-content-between align-items-center mt-2 small text-muted">
-                    <span>CLI Alternative: <code>php artisan drive:import-process {{ $job->uuid }}</code></span>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 small text-muted">
+                    <span class="text-break">CLI Alternative: <code>php artisan drive:import-process {{ $job->uuid }}</code></span>
                     <span id="runnerBatchSpeed" class="fw-semibold text-secondary">50 entries / request</span>
                 </div>
             </div>
@@ -299,8 +299,8 @@
                 <h6 class="mb-0 fw-bold"><i class="bi bi-folder-tree me-2 text-primary"></i>Archive Manifest & Selective Extraction</h6>
                 <div class="small text-muted">Select specific items to extract or deselect items to skip.</div>
             </div>
-            <div class="d-flex flex-wrap gap-2 align-items-center">
-                <div class="input-group input-group-sm" style="width: 240px;">
+            <div class="d-flex flex-wrap gap-2 align-items-center w-100 w-md-auto">
+                <div class="input-group input-group-sm" style="width: 100%; max-width: 260px;">
                     <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
                     <input type="text" id="manifestSearchInput" class="form-control" placeholder="Search archive entries..." onkeyup="filterManifestTable()">
                 </div>
@@ -313,8 +313,8 @@
             </div>
         </div>
     </div>
-    <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
-        <table class="table table-hover align-middle mb-0 small" id="manifestTable">
+    <div class="table-responsive table-stack-mobile-wrap" style="max-height: 480px; overflow-y: auto;">
+        <table class="table table-hover align-middle mb-0 small table-stack-mobile" id="manifestTable">
             <thead class="table-light text-muted sticky-top">
                 <tr>
                     <th style="width: 40px;" class="text-center">
@@ -331,7 +331,7 @@
             <tbody id="manifestTableBody">
                 @forelse($itemsPreview as $item)
                 <tr class="manifest-row" data-id="{{ $item->id }}" data-name="{{ strtolower($item->entry_name) }}" data-path="{{ strtolower($item->entry_path) }}">
-                    <td class="text-center">
+                    <td class="text-center d-none d-md-table-cell">
                         <input type="checkbox" 
                                class="form-check-input item-select-cb" 
                                data-id="{{ $item->id }}" 
@@ -339,24 +339,24 @@
                                {{ $item->status === 'completed' ? 'disabled' : '' }}
                                onchange="toggleItemSelection({{ $item->id }}, this.checked)">
                     </td>
-                    <td>
-                        <div class="d-flex align-items-center gap-2">
+                    <td class="mobile-cell-primary">
+                        <div class="d-flex align-items-center gap-2" style="min-width: 0;">
                             @if($item->entry_type === 'folder')
-                                <i class="bi bi-folder-fill text-primary fs-5"></i>
+                                <i class="bi bi-folder-fill text-primary fs-5 flex-shrink-0"></i>
                             @else
-                                <i class="bi bi-file-earmark-text text-secondary fs-5"></i>
+                                <i class="bi bi-file-earmark-text text-secondary fs-5 flex-shrink-0"></i>
                             @endif
-                            <span class="fw-semibold text-dark">{{ $item->entry_name }}</span>
+                            <span class="fw-semibold text-dark text-wrap-anywhere">{{ $item->entry_name }}</span>
                         </div>
                     </td>
-                    <td class="text-muted font-monospace" style="font-size: 0.72rem;">{{ $item->entry_path }}</td>
-                    <td>
+                    <td class="text-muted font-monospace" data-label="Path" style="font-size: 0.72rem;"><span class="text-break">{{ $item->entry_path }}</span></td>
+                    <td data-label="Type">
                         <span class="badge {{ $item->entry_type === 'folder' ? 'bg-primary-subtle text-primary border border-primary-subtle' : 'bg-light text-dark border' }} text-capitalize">
                             {{ $item->entry_type }}
                         </span>
                     </td>
-                    <td>{{ $item->formatted_size }}</td>
-                    <td>
+                    <td data-label="Size"><span>{{ $item->formatted_size }}</span></td>
+                    <td data-label="Status">
                         @php
                             $itemBadge = match($item->status) {
                                 'pending' => 'bg-secondary',
@@ -369,13 +369,13 @@
                         @endphp
                         <span class="badge {{ $itemBadge }} item-status-badge" id="itemStatus-{{ $item->id }}">{{ ucfirst($item->status) }}</span>
                     </td>
-                    <td class="text-danger small" id="itemError-{{ $item->id }}">
-                        {{ $item->error_message ?? '-' }}
+                    <td class="text-danger small" id="itemError-{{ $item->id }}" data-label="Notes">
+                        <span>{{ $item->error_message ?? '-' }}</span>
                     </td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="7" class="text-center py-5 text-muted">
+                    <td colspan="7" class="text-center py-5 text-muted mobile-cell-empty">
                         <i class="bi bi-search display-6 d-block mb-2 text-secondary"></i>
                         No manifest entries generated yet. Click "Inspect & Verify Archive" above to scan and prepare this archive.
                     </td>
@@ -384,7 +384,7 @@
             </tbody>
         </table>
     </div>
-    <div class="card-footer bg-light py-2 text-muted small d-flex justify-content-between align-items-center">
+    <div class="card-footer bg-light py-2 text-muted small d-flex flex-wrap justify-content-between align-items-center gap-1">
         <span>Showing {{ min(count($itemsPreview), $job->total_entries) }} of {{ number_format($job->total_entries) }} entries</span>
         <span class="fst-italic">Hierarchical folders and subfolders are automatically recreated upon extraction.</span>
     </div>

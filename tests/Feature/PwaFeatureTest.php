@@ -44,6 +44,8 @@ class PwaFeatureTest extends TestCase
             ->assertOk()
             ->assertSee('Install on iPhone')
             ->assertSee('Android APK')
+            ->assertSee('iosSafariPointer')
+            ->assertSee('hasDismissedIosGuide')
             ->assertSee('manifest.webmanifest')
             ->assertSee('apple-touch-icon.png');
 
@@ -57,7 +59,7 @@ class PwaFeatureTest extends TestCase
 
     public function test_authenticated_layout_renders_bottom_nav_and_notifications(): void
     {
-        $user = User::where('email', 'admin@arklehomes.com.au')->firstOrFail();
+        $user = User::where('email', 'ishan@arklehomes.com.au')->firstOrFail();
 
         $this->actingAs($user)->get('/drive')
             ->assertOk()
@@ -107,7 +109,7 @@ class PwaFeatureTest extends TestCase
 
     public function test_admin_announcement_notifies_active_users_and_blocks_non_admins(): void
     {
-        $admin = User::where('email', 'admin@arklehomes.com.au')->firstOrFail();
+        $admin = User::where('email', 'ishan@arklehomes.com.au')->firstOrFail();
         $plain = User::create([
             'name' => 'Plain Emp',
             'email' => 'plain-' . Str::random(6) . '@arklehomes.com.au',

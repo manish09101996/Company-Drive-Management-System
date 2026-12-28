@@ -186,12 +186,13 @@
 <body>
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
-        <a href="{{ route('admin.dashboard') }}" class="sidebar-brand">
+        <a href="{{ Auth::user()->isSuperAdmin() ? route('admin.dashboard') : route('drive.index') }}" class="sidebar-brand">
             <i class="bi bi-hdd-network-fill"></i>
             <span>{{ config('app.name', 'Company Drive') }}</span>
         </a>
 
         <ul class="sidebar-menu">
+            @if(Auth::user()->isSuperAdmin())
             <li class="menu-header">Overview</li>
             <li>
                 <a href="{{ route('admin.dashboard') }}" class="sidebar-link {{ request()->is('dashboard') || request()->is('/') ? 'active' : '' }}">
@@ -199,6 +200,7 @@
                     <span>Dashboard</span>
                 </a>
             </li>
+            @endif
 
             <li class="menu-header">Drive Storage</li>
             <li>
@@ -207,12 +209,14 @@
                     <span>Company Drive</span>
                 </a>
             </li>
+            @if(Auth::user()->isSuperAdmin())
             <li>
                 <a href="{{ route('recycle-bin.index') }}" class="sidebar-link {{ request()->is('recycle-bin*') ? 'active' : '' }}">
                     <i class="bi bi-trash3"></i>
                     <span>Recycle Bin</span>
                 </a>
             </li>
+            @endif
             <li class="pwa-hide-in-standalone">
                 <a href="{{ route('mobile.download') }}" class="sidebar-link {{ request()->is('download-app*') ? 'active' : '' }}">
                     <i class="bi bi-phone"></i>
@@ -220,6 +224,7 @@
                 </a>
             </li>
 
+            @if(Auth::user()->isSuperAdmin())
             <li class="menu-header">Data Migration</li>
             <li>
                 <a href="{{ route('imports.index') }}" class="sidebar-link {{ request()->is('imports*') ? 'active' : '' }}">
@@ -227,8 +232,9 @@
                     <span>Google Takeout</span>
                 </a>
             </li>
+            @endif
 
-            @if(Auth::user()->isSuperAdmin() || Auth::user()->hasPermission('users.manage') || Auth::user()->hasPermission('audit.view'))
+            @if(Auth::user()->isSuperAdmin())
             <li class="menu-header">Administration</li>
             @if(Auth::user()->isSuperAdmin() || Auth::user()->hasPermission('users.manage'))
             <li>
@@ -351,13 +357,13 @@
         </header>
 
         <!-- Mobile App Install Prompt Banner (Dismissible, auto-hidden inside installed PWA) -->
-        <div id="installAppBanner" class="px-4 pt-3 d-none pwa-hide-in-standalone">
+        <div id="installAppBanner" class="px-3 px-lg-4 pt-3 d-none pwa-hide-in-standalone">
             <div class="alert alert-primary border-0 shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0 py-2 px-3" role="alert">
-                <div class="d-flex align-items-center gap-2 small">
-                    <i class="bi bi-phone-fill fs-5 text-primary"></i>
+                <div class="d-flex align-items-center gap-2 small" style="min-width: 0; flex: 1 1 200px;">
+                    <i class="bi bi-phone-fill fs-5 text-primary flex-shrink-0"></i>
                     <span><strong>Get the Arkle Homes Drive App</strong> — Faster access with Face ID / Fingerprint &amp; Camera Upload.</span>
                 </div>
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
                     <a href="{{ route('mobile.download') }}" class="btn btn-sm btn-primary fw-semibold px-3">
                         <i class="bi bi-download me-1"></i> Install App
                     </a>
@@ -367,7 +373,7 @@
         </div>
 
         <!-- Flash Messages -->
-        <div class="px-4 pt-3">
+        <div class="px-3 px-lg-4 pt-3">
             @if(session('success'))
             <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
                 <i class="bi bi-check-circle-fill me-2 fs-5"></i>
@@ -403,11 +409,11 @@
         </main>
 
         <!-- Footer -->
-        <footer class="mt-auto py-3 px-4 bg-white border-top text-muted small d-flex flex-wrap justify-content-between align-items-center">
+        <footer class="app-footer mt-auto py-3 px-4 bg-white border-top text-muted small d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
                 &copy; {{ date('Y') }} <strong>Company Drive Management System</strong>. All rights reserved.
             </div>
-            <div class="d-flex align-items-center gap-3">
+            <div class="d-flex flex-wrap align-items-center gap-2 gap-sm-3">
                 <span>Storage: Private Disk</span>
                 <span>PHP {{ PHP_VERSION }}</span>
                 <span>Laravel {{ app()->version() }}</span>
@@ -415,12 +421,17 @@
         </footer>
     </div>
 
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
     <!-- Mobile Bottom Navigation Bar (iPhone, iPad & Android Web App-Like Experience) -->
-    <nav class="pwa-bottom-nav" aria-label="Mobile Navigation">
+    <nav class="pwa-bottom-nav" aria-label="Mobile Navigation" style="grid-template-columns: repeat({{ Auth::user()->isSuperAdmin() ? 5 : 3 }}, 1fr);">
+        @if(Auth::user()->isSuperAdmin())
         <a href="{{ route('admin.dashboard') }}" class="pwa-nav-item {{ request()->is('dashboard') || request()->is('/') ? 'active' : '' }}">
             <i class="bi bi-house-door{{ request()->is('dashboard') || request()->is('/') ? '-fill' : '' }}"></i>
             <span>Home</span>
         </a>
+        @endif
         <a href="{{ route('drive.index') }}" class="pwa-nav-item {{ request()->is('drive*') ? 'active' : '' }}">
             <i class="bi bi-folder{{ request()->is('drive*') ? '-fill' : '' }}"></i>
             <span>Drive</span>
@@ -430,10 +441,12 @@
             <i class="bi bi-bell"></i>
             <span>Alerts</span>
         </button>
+        @if(Auth::user()->isSuperAdmin())
         <a href="{{ route('recycle-bin.index') }}" class="pwa-nav-item {{ request()->is('recycle-bin*') ? 'active' : '' }}">
             <i class="bi bi-trash3"></i>
             <span>Bin</span>
         </a>
+        @endif
         <a href="{{ route('profile') }}" class="pwa-nav-item {{ request()->is('profile*') ? 'active' : '' }}">
             <i class="bi bi-person{{ request()->is('profile*') ? '-fill' : '' }}"></i>
             <span>Account</span>
@@ -480,18 +493,26 @@
     <!-- Bootstrap 5 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/pwa/pwa.js"></script>
+    <script src="/pwa/pdf-viewer.js"></script>
 
     <script>
         // Sidebar Toggle for Mobile
         const sidebarToggle = document.getElementById('sidebarToggle');
         const sidebar = document.getElementById('sidebar');
+        const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+        function setSidebarOpen(open) {
+            if (!sidebar) return;
+            sidebar.classList.toggle('show', open);
+            sidebarBackdrop?.classList.toggle('show', open);
+        }
         if (sidebarToggle && sidebar) {
             sidebarToggle.addEventListener('click', () => {
-                sidebar.classList.toggle('show');
+                setSidebarOpen(!sidebar.classList.contains('show'));
             });
+            sidebarBackdrop?.addEventListener('click', () => setSidebarOpen(false));
             document.addEventListener('click', (e) => {
                 if (window.innerWidth < 992 && !sidebar.contains(e.target) && !sidebarToggle.contains(e.target)) {
-                    sidebar.classList.remove('show');
+                    setSidebarOpen(false);
                 }
             });
         }

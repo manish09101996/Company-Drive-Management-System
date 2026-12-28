@@ -281,15 +281,15 @@ class PublicFileSharingTest extends TestCase
         $this->get("/s/{$oldToken}")->assertStatus(404);
         $this->get("/s/{$newToken}")->assertOk();
 
-        // Admin can disable another user's public link
-        $this->actingAs($this->admin)->postJson("/files/{$file->id}/share-link/disable")->assertOk();
+        // Super Admin (Ishan) can disable another user's public link
+        $this->actingAs($this->ishan)->postJson("/files/{$file->id}/share-link/disable")->assertOk();
         auth()->logout();
         $this->get("/s/{$newToken}")->assertStatus(403)->assertSee('Access Restricted');
     }
 
     public function test_unauthorized_user_cannot_manage_another_users_share_link(): void
     {
-        $file = $this->makeTestFile($this->ishan, $this->ishanFolder, 'ishan-doc.pdf');
+        $file = $this->makeTestFile($this->admin, Folder::where('name', 'Admin Folder')->whereNull('parent_id')->firstOrFail(), 'employee-doc.pdf');
 
         $this->actingAs($this->garima)->getJson("/files/{$file->id}/share-link")->assertStatus(403);
         $this->actingAs($this->garima)->postJson("/files/{$file->id}/share-link", [

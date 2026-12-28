@@ -632,7 +632,6 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/pwa/push/unsubscribe', [PwaController::class, 'unsubscribePush'])->name('pwa.push.unsubscribe');
     Route::get('/pwa/notifications', [PwaController::class, 'notifications'])->name('pwa.notifications');
     Route::post('/pwa/notifications/read', [PwaController::class, 'markNotificationsRead'])->name('pwa.notifications.read');
-    Route::post('/pwa/admin/announce', [PwaController::class, 'announce'])->name('pwa.admin.announce');
     Route::post('/pwa/passkey/options', [PwaController::class, 'passkeyOptions'])->name('pwa.passkey.options');
     Route::post('/pwa/passkey/register', [PwaController::class, 'registerPasskey'])->name('pwa.passkey.register');
     Route::delete('/pwa/passkey/{credential}', [PwaController::class, 'deletePasskey'])->name('pwa.passkey.delete');
@@ -643,26 +642,56 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     /*
     |--------------------------------------------------------------------------
-    | Dashboard & Admin
+    | Dashboard & Admin (Strictly Super Admin Only)
     |--------------------------------------------------------------------------
     */
-    Route::get('/', [DashboardController::class, 'index'])->name('admin.dashboard');
-    Route::get('/dashboard', [DashboardController::class, 'index']);
+    Route::get('/', function () {
+        if (\Illuminate\Support\Facades\Auth::user()?->isSuperAdmin()) {
+            return app(DashboardController::class)->index();
+        }
+        return redirect()->route('drive.index');
+    })->name('admin.dashboard');
 
-    // User management
-    Route::resource('users', UserController::class);
-    Route::post('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
-    Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
+    Route::middleware('super_admin')->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard.explicit');
 
-    // Role management
-    Route::resource('roles', RoleController::class)->only(['index', 'edit', 'update']);
+        // User management
+        Route::resource('users', UserController::class);
+        Route::post('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
+        Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
 
-    // Department management
-    Route::resource('departments', DepartmentController::class)->only(['index', 'store', 'update']);
+        // Role management
+        Route::resource('roles', RoleController::class)->only(['index', 'edit', 'update']);
 
-    // Audit logs & security
-    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
-    Route::get('/login-events', [AuditLogController::class, 'loginEvents'])->name('audit.logins');
+        // Department management
+        Route::resource('departments', DepartmentController::class)->only(['index', 'store', 'update']);
+
+        // Audit logs & security
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('/login-events', [AuditLogController::class, 'loginEvents'])->name('audit.logins');
+
+        // Admin announcements
+        Route::post('/pwa/admin/announce', [PwaController::class, 'announce'])->name('pwa.admin.announce');
+
+        // Recycle bin (admin management)
+        Route::get('/recycle-bin', [RecycleBinController::class, 'index'])->name('recycle-bin.index');
+        Route::post('/recycle-bin/{item}/restore', [RecycleBinController::class, 'restore'])->name('recycle-bin.restore');
+        Route::delete('/recycle-bin/{item}/force', [RecycleBinController::class, 'forceDelete'])->name('recycle-bin.force');
+        Route::post('/recycle-bin/empty', [RecycleBinController::class, 'empty'])->name('recycle-bin.empty');
+
+        // Google Takeout ZIP Import Center
+        Route::get('/imports', [TakeoutImportController::class, 'index'])->name('imports.index');
+        Route::post('/imports/chunk', [TakeoutImportController::class, 'uploadChunk'])->name('imports.chunk');
+        Route::post('/imports/{job}/inspect', [TakeoutImportController::class, 'inspect'])->name('imports.inspect');
+        Route::get('/imports/{uuid}', [TakeoutImportController::class, 'show'])->name('imports.show');
+        Route::get('/imports/{job}/items', [TakeoutImportController::class, 'getItems'])->name('imports.items');
+        Route::post('/imports/{job}/selection', [TakeoutImportController::class, 'updateSelection'])->name('imports.selection');
+        Route::post('/imports/{job}/start', [TakeoutImportController::class, 'start'])->name('imports.start');
+        Route::post('/imports/{job}/batch', [TakeoutImportController::class, 'processBatch'])->name('imports.batch');
+        Route::post('/imports/{job}/retry', [TakeoutImportController::class, 'retryFailed'])->name('imports.retry');
+        Route::post('/imports/{job}/cancel', [TakeoutImportController::class, 'cancel'])->name('imports.cancel');
+        Route::delete('/imports/{job}', [TakeoutImportController::class, 'destroy'])->name('imports.destroy');
+    });
 
     /*
     |--------------------------------------------------------------------------
@@ -697,27 +726,4 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/files/{file}/share-link', [ShareController::class, 'updateShareLink'])->name('share.link.update');
     Route::post('/files/{file}/share-link/regenerate', [ShareController::class, 'regenerateShareLink'])->name('share.link.regenerate');
     Route::post('/files/{file}/share-link/disable', [ShareController::class, 'disableShareLink'])->name('share.link.disable');
-
-    // Recycle bin
-    Route::get('/recycle-bin', [RecycleBinController::class, 'index'])->name('recycle-bin.index');
-    Route::post('/recycle-bin/{item}/restore', [RecycleBinController::class, 'restore'])->name('recycle-bin.restore');
-    Route::delete('/recycle-bin/{item}/force', [RecycleBinController::class, 'forceDelete'])->name('recycle-bin.force');
-    Route::post('/recycle-bin/empty', [RecycleBinController::class, 'empty'])->name('recycle-bin.empty');
-
-    /*
-    |--------------------------------------------------------------------------
-    | Google Takeout ZIP Import Center
-    |--------------------------------------------------------------------------
-    */
-    Route::get('/imports', [TakeoutImportController::class, 'index'])->name('imports.index');
-    Route::post('/imports/chunk', [TakeoutImportController::class, 'uploadChunk'])->name('imports.chunk');
-    Route::post('/imports/{job}/inspect', [TakeoutImportController::class, 'inspect'])->name('imports.inspect');
-    Route::get('/imports/{uuid}', [TakeoutImportController::class, 'show'])->name('imports.show');
-    Route::get('/imports/{job}/items', [TakeoutImportController::class, 'getItems'])->name('imports.items');
-    Route::post('/imports/{job}/selection', [TakeoutImportController::class, 'updateSelection'])->name('imports.selection');
-    Route::post('/imports/{job}/start', [TakeoutImportController::class, 'start'])->name('imports.start');
-    Route::post('/imports/{job}/batch', [TakeoutImportController::class, 'processBatch'])->name('imports.batch');
-    Route::post('/imports/{job}/retry', [TakeoutImportController::class, 'retryFailed'])->name('imports.retry');
-    Route::post('/imports/{job}/cancel', [TakeoutImportController::class, 'cancel'])->name('imports.cancel');
-    Route::delete('/imports/{job}', [TakeoutImportController::class, 'destroy'])->name('imports.destroy');
 });

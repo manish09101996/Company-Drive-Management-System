@@ -18,13 +18,13 @@
 <!-- Search & Filter Bar -->
 <div class="card mb-4 p-3">
     <form action="{{ route('users.index') }}" method="GET" class="row g-2 align-items-center">
-        <div class="col-md-4">
+        <div class="col-12 col-md-4">
             <div class="input-group">
                 <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-search"></i></span>
                 <input type="text" name="search" class="form-control border-start-0" placeholder="Search by name, email, phone..." value="{{ request('search') }}">
             </div>
         </div>
-        <div class="col-sm-4 col-md-3">
+        <div class="col-6 col-md-3">
             <select name="department_id" class="form-select" onchange="this.form.submit()">
                 <option value="">All Departments</option>
                 @foreach($departments as $dept)
@@ -32,7 +32,7 @@
                 @endforeach
             </select>
         </div>
-        <div class="col-sm-4 col-md-2">
+        <div class="col-6 col-md-2">
             <select name="role_id" class="form-select" onchange="this.form.submit()">
                 <option value="">All Roles</option>
                 @foreach($roles as $role)
@@ -40,14 +40,14 @@
                 @endforeach
             </select>
         </div>
-        <div class="col-sm-4 col-md-2">
+        <div class="col-6 col-md-2">
             <select name="status" class="form-select" onchange="this.form.submit()">
                 <option value="">All Statuses</option>
                 <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active</option>
                 <option value="inactive" {{ request('status') == 'inactive' ? 'selected' : '' }}>Inactive</option>
             </select>
         </div>
-        <div class="col-sm-4 col-md-1 d-flex gap-1">
+        <div class="col-6 col-md-1 d-flex gap-1">
             <button type="submit" class="btn btn-dark w-100">Filter</button>
             @if(request()->hasAny(['search', 'department_id', 'role_id', 'status']))
                 <a href="{{ route('users.index') }}" class="btn btn-outline-secondary" title="Clear Filters"><i class="bi bi-x-lg"></i></a>
@@ -58,8 +58,8 @@
 
 <!-- Users Table -->
 <div class="card">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+    <div class="table-responsive table-stack-mobile-wrap">
+        <table class="table table-hover align-middle mb-0 table-stack-mobile">
             <thead class="table-light small text-muted">
                 <tr>
                     <th>User</th>
@@ -74,20 +74,29 @@
             <tbody>
                 @forelse($users as $user)
                 <tr>
-                    <td>
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="rounded-circle bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; font-size: 0.85rem;">
-                                {{ strtoupper(substr($user->name, 0, 1)) }}
+                    <td class="mobile-cell-primary">
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <div class="d-flex align-items-center gap-2" style="min-width: 0; flex: 1 1 auto;">
+                                <div class="rounded-circle bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px; font-size: 0.85rem;">
+                                    {{ strtoupper(substr($user->name, 0, 1)) }}
+                                </div>
+                                <div style="min-width: 0;">
+                                    <div class="fw-semibold text-dark text-wrap-anywhere">{{ $user->name }}</div>
+                                    <div class="text-muted small text-break" style="font-size: 0.75rem;">{{ $user->email }}</div>
+                                </div>
                             </div>
-                            <div>
-                                <div class="fw-semibold text-dark">{{ $user->name }}</div>
-                                <div class="text-muted small" style="font-size: 0.75rem;">{{ $user->email }}</div>
-                            </div>
+                            <span class="d-md-none flex-shrink-0">
+                                @if($user->status === 'active')
+                                    <span class="badge bg-success-subtle text-success">Active</span>
+                                @else
+                                    <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
+                                @endif
+                            </span>
                         </div>
                     </td>
-                    <td class="small text-muted">{{ $user->department?->name ?? 'General' }}</td>
-                    <td>
-                        <div class="d-flex flex-wrap gap-1">
+                    <td class="small text-muted" data-label="Department"><span>{{ $user->department?->name ?? 'General' }}</span></td>
+                    <td data-label="Role">
+                        <div class="d-flex flex-wrap gap-1 justify-content-md-start justify-content-end">
                             @foreach($user->roles as $role)
                                 @php
                                     $roleBadge = match($role->slug) {
@@ -104,19 +113,19 @@
                             @endforeach
                         </div>
                     </td>
-                    <td class="small text-muted">{{ $user->phone ?? '-' }}</td>
-                    <td>
+                    <td class="small text-muted" data-label="Phone"><span>{{ $user->phone ?? '-' }}</span></td>
+                    <td class="d-none d-md-table-cell">
                         @if($user->status === 'active')
                             <span class="badge bg-success-subtle text-success">Active</span>
                         @else
                             <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
                         @endif
                     </td>
-                    <td class="small text-muted">{{ $user->created_at->format('M d, Y') }}</td>
-                    <td class="text-end">
+                    <td class="small text-muted" data-label="Joined"><span>{{ $user->created_at->format('M d, Y') }}</span></td>
+                    <td class="text-end mobile-cell-actions">
                         <div class="dropdown">
                             <button class="btn btn-sm btn-light border" type="button" data-bs-toggle="dropdown">
-                                <i class="bi bi-three-dots"></i>
+                                <i class="bi bi-three-dots"></i><span class="d-md-none ms-1">Actions</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                                 <li>

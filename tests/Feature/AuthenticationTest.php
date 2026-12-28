@@ -25,7 +25,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('admin.dashboard'));
+        $response->assertRedirect(route('drive.index'));
 
         // Check login event
         $this->assertDatabaseHas('login_events', [

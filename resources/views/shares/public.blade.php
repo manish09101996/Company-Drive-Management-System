@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="referrer" content="no-referrer">
     <title>{{ $fileName }} - Shared File</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/pwa/pwa.css" rel="stylesheet">
     <style>
         :root {
             --header-h: 64px;
@@ -30,12 +31,12 @@
             min-height: var(--header-h);
             background: rgba(15, 23, 42, 0.96);
             border-bottom: 1px solid var(--border);
-            padding: 10px 16px;
+            padding: calc(10px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-right, 0px)) 10px calc(14px + env(safe-area-inset-left, 0px));
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
+            gap: 10px;
+            flex-wrap: nowrap;
             position: sticky;
             top: 0;
             z-index: 20;
@@ -147,11 +148,12 @@
             gap: 8px;
         }
         @media (max-width: 576px) {
-            .share-header { padding: 10px 12px; }
-            .file-title { font-size: 0.9rem; max-width: 210px; }
-            .pdf-frame { height: calc(100vh - 120px); min-height: 400px; }
-            .info-card { padding: 28px 20px; }
-            .preview-stage { padding: 12px; }
+            .share-header { padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px; flex-wrap: wrap; }
+            .file-title { font-size: 0.88rem; }
+            .pdf-frame { height: calc(100dvh - 120px); min-height: 360px; }
+            .info-card { padding: 24px 18px; }
+            .preview-stage { padding: 10px; }
+            .share-footer { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
         }
     </style>
 </head>
@@ -183,18 +185,13 @@
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
-            @if($previewType === 'pdf')
-                <a href="{{ $streamUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-light d-md-none">
-                    <i class="bi bi-box-arrow-up-right me-1"></i>Open
-                </a>
-            @endif
             @if($allowDownload && $downloadUrl)
                 <a href="{{ $downloadUrl }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 px-3">
                     <i class="bi bi-download"></i>
                     <span>Download</span>
                 </a>
             @else
-                <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary px-3 py-2 fw-normal">
+                <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary px-2 py-2 fw-normal">
                     <i class="bi bi-eye me-1"></i>View Only
                 </span>
             @endif
@@ -215,16 +212,7 @@
             </div>
 
         @elseif($previewType === 'pdf')
-            <div class="position-relative w-100">
-                <div id="pdfSpinner" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center" style="background: rgba(15, 23, 42, 0.92); z-index: 2;">
-                    <div class="spinner-border text-primary mb-3" role="status"></div>
-                    <div class="text-light small">Loading PDF preview...</div>
-                </div>
-                <iframe src="{{ $streamUrl }}{{ $allowDownload ? '#toolbar=1' : '#toolbar=0&navpanes=0' }}"
-                        class="pdf-frame"
-                        title="{{ $fileName }}"
-                        onload="document.getElementById('pdfSpinner')?.remove()"></iframe>
-            </div>
+            <div class="w-100" id="publicPdfViewerRoot" style="min-height: calc(100dvh - 120px);"></div>
 
         @elseif($previewType === 'video')
             <video src="{{ $streamUrl }}"
@@ -313,5 +301,21 @@
         <span><i class="bi bi-shield-check text-success me-1"></i>Shared via {{ config('app.name', 'Arkle Homes Drive') }}</span>
         <span>{{ $allowDownload ? 'Preview & Download Enabled' : 'Preview Only (Download Disabled)' }}</span>
     </footer>
+    @if($previewType === 'pdf')
+    <script src="/pwa/pdf-viewer.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const root = document.getElementById('publicPdfViewerRoot');
+            if (root && window.ArklePdfViewer) {
+                window.ArklePdfViewer.render(root, @json($streamUrl), {
+                    filename: @json($fileName),
+                    allowDownload: {{ $allowDownload ? 'true' : 'false' }},
+                    maxHeightCss: 'calc(100dvh - 150px)',
+                    fallbackHeightCss: 'calc(100dvh - 150px)',
+                });
+            }
+        });
+    </script>
+    @endif
 </body>
 </html>

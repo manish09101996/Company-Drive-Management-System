@@ -130,10 +130,20 @@ class UserController extends Controller
             'roles.*' => 'exists:roles,id',
         ]);
 
+        // Strictly forbid self role changes or non-Super Admin role tampering
+        $requestedRoleIds = array_map('intval', $request->roles);
+        $currentRoleIds = $user->roles()->pluck('roles.id')->map(fn ($id) => (int) $id)->all();
+        sort($requestedRoleIds);
+        sort($currentRoleIds);
+
+        if ($user->id === Auth::id() && $requestedRoleIds !== $currentRoleIds) {
+            abort(403, 'You cannot change your own role.');
+        }
+
         // Prevent demoting the Super Admin or stripping Super Admin role
         if ($user->isSuperAdmin()) {
-            $superAdminRoleId = Role::where('slug', 'super-admin')->value('id');
-            if (!in_array($superAdminRoleId, $request->roles)) {
+            $superAdminRoleId = (int) Role::where('slug', 'super-admin')->value('id');
+            if (!in_array($superAdminRoleId, $requestedRoleIds, true)) {
                 return back()->withErrors(['roles' => 'The Super Admin role cannot be removed from this account.']);
             }
             if ($request->status === 'inactive') {
@@ -143,8 +153,8 @@ class UserController extends Controller
 
         // Non-super-admins cannot grant the super-admin role
         if (!Auth::user()->isSuperAdmin()) {
-            $superAdminRoleId = Role::where('slug', 'super-admin')->value('id');
-            if (in_array($superAdminRoleId, $request->roles) && !$user->isSuperAdmin()) {
+            $superAdminRoleId = (int) Role::where('slug', 'super-admin')->value('id');
+            if (in_array($superAdminRoleId, $requestedRoleIds, true) && !$user->isSuperAdmin()) {
                 abort(403, 'You do not have permission to grant the Super Admin role.');
             }
         }

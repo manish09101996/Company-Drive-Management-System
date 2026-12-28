@@ -14,7 +14,7 @@
             background: linear-gradient(145deg, #0f172a 0%, #1e293b 65%, #1e3a8a 100%);
             min-height: 100dvh;
             color: #0f172a;
-            padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(36px + env(safe-area-inset-bottom, 0px));
+            padding: calc(16px + env(safe-area-inset-top, 0px)) 12px calc(28px + env(safe-area-inset-bottom, 0px));
         }
         .install-wrap { max-width: 780px; margin: 0 auto; }
         .hero-card {
@@ -86,7 +86,7 @@
                 </a>
             </div>
 
-            <div class="p-4">
+            <div class="p-3 p-sm-4">
                 @if(session('error'))
                     <div class="alert alert-warning small d-flex align-items-center gap-2 mb-4">
                         <i class="bi bi-exclamation-triangle-fill fs-5"></i>
@@ -251,17 +251,20 @@
     <script src="/pwa/pwa.js"></script>
     <script>
         (function () {
-            const ua = navigator.userAgent || '';
-            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const pwa = window.ArklePWA;
+            const isStandalone = pwa ? pwa.isStandalone : (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true);
 
             if (isStandalone) {
                 document.getElementById('installedNotice')?.classList.remove('d-none');
+                document.querySelectorAll('.platform-card button, .platform-card a').forEach((el) => {
+                    el.classList.add('pwa-hide-in-standalone');
+                });
             }
 
-            if (/android/i.test(ua)) {
+            if (pwa?.isAndroid || /android/i.test(navigator.userAgent || '')) {
                 document.getElementById('androidCard')?.classList.add('recommended');
                 document.getElementById('androidBadge')?.classList.remove('d-none');
-            } else if (/iphone|ipad|ipod/i.test(ua)) {
+            } else if (pwa?.isIOS || /iphone|ipad|ipod/i.test(navigator.userAgent || '')) {
                 document.getElementById('iosCard')?.classList.add('recommended');
                 document.getElementById('iosBadge')?.classList.remove('d-none');
             }

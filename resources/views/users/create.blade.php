@@ -5,7 +5,7 @@
 @section('content')
 <div class="row justify-content-center">
     <div class="col-lg-8">
-        <div class="d-flex align-items-center justify-content-between mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
             <div>
                 <h4 class="fw-bold mb-1"><i class="bi bi-person-plus text-primary me-2"></i>Create New User</h4>
                 <p class="text-muted small mb-0">Register a new team member and configure their roles and permissions.</p>
@@ -15,7 +15,7 @@
             </a>
         </div>
 
-        <div class="card p-4">
+        <div class="card p-3 p-md-4">
             <form action="{{ route('users.store') }}" method="POST">
                 @csrf
 
@@ -80,13 +80,13 @@
 
                 <div class="mb-4">
                     <label class="form-label small fw-semibold">Account Status</label>
-                    <select name="status" class="form-select w-auto">
+                    <select name="status" class="form-select">
                         <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>Active</option>
                         <option value="inactive" {{ old('status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
                     </select>
                 </div>
 
-                <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                <div class="d-flex flex-wrap justify-content-end gap-2 border-top pt-3">
                     <a href="{{ route('users.index') }}" class="btn btn-light">Cancel</a>
                     <button type="submit" class="btn btn-primary px-4 fw-semibold">Create User</button>
                 </div>

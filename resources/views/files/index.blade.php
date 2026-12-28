@@ -22,10 +22,10 @@
 </style>
 
 <!-- Header & Breadcrumbs -->
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-    <div>
+<div class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center justify-content-between gap-3 mb-3 mb-md-4">
+    <div style="min-width: 0;">
         <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-1">
+            <ol class="breadcrumb mb-1 small">
                 <li class="breadcrumb-item">
                     <a href="{{ route('drive.index') }}" class="text-decoration-none">
                         <i class="bi bi-hdd-network-fill me-1 text-primary"></i> Company Drive
@@ -42,7 +42,7 @@
                 @endforeach
             </ol>
         </nav>
-        <h4 class="fw-bold mb-0">
+        <h4 class="fw-bold mb-0 text-wrap-anywhere">
             @if($currentFolder)
                 <i class="bi bi-folder2-open me-2" style="color: {{ $currentFolder->color }}"></i>{{ $currentFolder->name }}
             @else
@@ -53,25 +53,25 @@
 
     <!-- Quick Actions -->
     <div class="d-flex flex-wrap gap-2">
-        @if(auth()->user()->isSuperAdmin() || auth()->user()->hasPermission('imports.manage') || auth()->user()->hasPermission('files.upload'))
-        <a href="{{ route('imports.index') }}" class="btn btn-dark d-inline-flex align-items-center gap-1 shadow-sm">
-            <i class="bi bi-box-arrow-in-down"></i> Import Takeout ZIP
+        @if(auth()->user()->isSuperAdmin())
+        <a href="{{ route('imports.index') }}" class="btn btn-dark btn-sm btn-md-normal d-inline-flex align-items-center justify-content-center gap-1 shadow-sm flex-grow-1 flex-sm-grow-0">
+            <i class="bi bi-box-arrow-in-down"></i> <span>Import Takeout ZIP</span>
         </a>
         @endif
         @if(auth()->user()->isSuperAdmin())
-        <button class="btn btn-outline-primary d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#newFolderModal">
-            <i class="bi bi-folder-plus"></i> New Folder
+        <button class="btn btn-outline-primary btn-sm d-inline-flex align-items-center justify-content-center gap-1 flex-grow-1 flex-sm-grow-0" data-bs-toggle="modal" data-bs-target="#newFolderModal">
+            <i class="bi bi-folder-plus"></i> <span>New Folder</span>
         </button>
-        <button class="btn btn-primary d-inline-flex align-items-center gap-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#uploadFileModal">
-            <i class="bi bi-cloud-arrow-up"></i> Upload Files
+        <button class="btn btn-primary btn-sm d-inline-flex align-items-center justify-content-center gap-1 shadow-sm flex-grow-1 flex-sm-grow-0" data-bs-toggle="modal" data-bs-target="#uploadFileModal">
+            <i class="bi bi-cloud-arrow-up"></i> <span>Upload Files</span>
         </button>
         @else
             @if($currentFolder)
-            <button class="btn btn-outline-primary d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#newFolderModal">
-                <i class="bi bi-folder-plus"></i> New Folder
+            <button class="btn btn-outline-primary btn-sm d-inline-flex align-items-center justify-content-center gap-1 flex-grow-1 flex-sm-grow-0" data-bs-toggle="modal" data-bs-target="#newFolderModal">
+                <i class="bi bi-folder-plus"></i> <span>New Folder</span>
             </button>
-            <button class="btn btn-primary d-inline-flex align-items-center gap-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#uploadFileModal">
-                <i class="bi bi-cloud-arrow-up"></i> Upload Files
+            <button class="btn btn-primary btn-sm d-inline-flex align-items-center justify-content-center gap-1 shadow-sm flex-grow-1 flex-sm-grow-0" data-bs-toggle="modal" data-bs-target="#uploadFileModal">
+                <i class="bi bi-cloud-arrow-up"></i> <span>Upload Files</span>
             </button>
             @endif
         @endif
@@ -79,48 +79,55 @@
 </div>
 
 @if(!$currentFolder && !auth()->user()->isSuperAdmin())
-<div class="alert alert-light border border-primary-subtle d-flex align-items-center justify-content-between p-3 mb-4 shadow-sm rounded-3">
-    <div class="d-flex align-items-center gap-3">
-        <div class="bg-primary bg-opacity-10 text-primary p-2 rounded-circle fs-4">
-            <i class="bi bi-shield-lock-fill"></i>
+<div class="card border border-primary-subtle p-3 mb-3 mb-md-4 shadow-sm rounded-3">
+    <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 gap-md-3">
+        <div class="d-flex align-items-start align-items-md-center gap-2 gap-md-3 w-100" style="min-width: 0;">
+            <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px;">
+                <i class="bi bi-shield-lock-fill fs-5"></i>
+            </div>
+            <div style="min-width: 0; flex: 1 1 auto;">
+                <div class="fw-bold text-dark fs-6 text-wrap-anywhere">Welcome, {{ auth()->user()->name }}</div>
+                <div class="d-md-none mt-1 mb-1">
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                        <i class="bi bi-person-check-fill me-1"></i>Private Workspace
+                    </span>
+                </div>
+                <p class="text-muted small mb-0" style="line-height: 1.4;">You have dedicated private access to your assigned company folder below. All documents within your workspace are secured.</p>
+            </div>
         </div>
-        <div>
-            <div class="fw-bold text-dark">Welcome, {{ auth()->user()->name }}</div>
-            <div class="text-muted small">You have dedicated private access to your assigned company folder below. All documents within your workspace are secured.</div>
-        </div>
+        <span class="d-none d-md-inline-flex align-items-center badge bg-primary-subtle text-primary border border-primary px-3 py-2 flex-shrink-0">
+            <i class="bi bi-person-check-fill me-1"></i>Private Workspace
+        </span>
     </div>
-    <span class="badge bg-primary-subtle text-primary border border-primary px-3 py-2">
-        <i class="bi bi-person-check-fill me-1"></i>Private Workspace
-    </span>
 </div>
 @endif
 
 <!-- Search & Filter Bar -->
-<div class="card mb-4 p-3">
+<div class="card mb-3 mb-md-4 p-2 p-md-3">
     <form action="{{ $currentFolder ? route('drive.index', $currentFolder->uuid) : route('drive.index') }}" method="GET" class="row g-2 align-items-center">
-        <div class="col-md-5">
+        <div class="col-12 col-md-5">
             <div class="input-group">
                 <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-search"></i></span>
                 <input type="text" name="search" class="form-control border-start-0" placeholder="Search files & folders..." value="{{ request('search') }}">
             </div>
         </div>
-        <div class="col-sm-4 col-md-3">
+        <div class="col-6 col-md-3">
             <select name="type" class="form-select" onchange="this.form.submit()">
-                <option value="">All File Types</option>
+                <option value="">All Types</option>
                 <option value="documents" {{ request('type') == 'documents' ? 'selected' : '' }}>Documents</option>
                 <option value="images" {{ request('type') == 'images' ? 'selected' : '' }}>Images</option>
                 <option value="archives" {{ request('type') == 'archives' ? 'selected' : '' }}>Archives (ZIP)</option>
                 <option value="media" {{ request('type') == 'media' ? 'selected' : '' }}>Audio / Video</option>
             </select>
         </div>
-        <div class="col-sm-4 col-md-2">
+        <div class="col-6 col-md-2">
             <select name="sort" class="form-select" onchange="this.form.submit()">
                 <option value="name" {{ request('sort') == 'name' ? 'selected' : '' }}>Name</option>
                 <option value="created_at" {{ request('sort') == 'created_at' ? 'selected' : '' }}>Date</option>
                 <option value="size_bytes" {{ request('sort') == 'size_bytes' ? 'selected' : '' }}>Size</option>
             </select>
         </div>
-        <div class="col-sm-4 col-md-2 d-flex gap-1">
+        <div class="col-12 col-md-2 d-flex gap-1">
             <button type="submit" class="btn btn-dark w-100">Filter</button>
             @if(request()->hasAny(['search', 'type', 'sort']))
                 <a href="{{ $currentFolder ? route('drive.index', $currentFolder->uuid) : route('drive.index') }}" class="btn btn-outline-secondary" title="Reset Filters"><i class="bi bi-x-lg"></i></a>
@@ -131,9 +138,9 @@
 
 <!-- Search Results Notice -->
 @if(request()->filled('search'))
-<div class="alert alert-info d-flex align-items-center justify-content-between mb-4 shadow-sm" role="alert">
-    <div>
-        <i class="bi bi-search me-2 text-primary fs-5"></i>
+<div class="alert alert-info d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3 mb-md-4 shadow-sm" role="alert">
+    <div class="small text-wrap-anywhere">
+        <i class="bi bi-search me-1 text-primary"></i>
         <span>
             Search results for <strong>"{{ request('search') }}"</strong>: found 
             <strong>{{ $files->count() }} {{ \Illuminate\Support\Str::plural('file', $files->count()) }}</strong>
@@ -145,7 +152,7 @@
             @endif
         </span>
     </div>
-    <a href="{{ $currentFolder ? route('drive.index', $currentFolder->uuid) : route('drive.index') }}" class="btn btn-sm btn-outline-secondary">
+    <a href="{{ $currentFolder ? route('drive.index', $currentFolder->uuid) : route('drive.index') }}" class="btn btn-sm btn-outline-secondary flex-shrink-0">
         <i class="bi bi-x-circle me-1"></i> Clear Search
     </a>
 </div>
@@ -173,10 +180,10 @@
         <div class="col-12 col-md-6 col-xl-4">
             <div class="card h-100 shadow-sm border hover-shadow folder-card" style="border-left: 4px solid {{ $folder->color }} !important;">
                 <!-- Header -->
-                <div class="card-header bg-white border-bottom py-2 px-3 d-flex align-items-center justify-content-between">
-                    <div class="d-flex align-items-center gap-2 text-truncate me-2">
+                <div class="card-header bg-white border-bottom py-2 px-3 d-flex align-items-center justify-content-between gap-2" style="min-width: 0;">
+                    <div class="d-flex align-items-center gap-2 me-1" style="min-width: 0; flex: 1 1 auto;">
                         <i class="bi bi-folder-fill fs-4 flex-shrink-0" style="color: {{ $folder->color }}"></i>
-                        <a href="{{ route('drive.index', $folder->uuid) }}" class="fw-bold text-dark text-truncate text-decoration-none" title="{{ $folder->name }}">
+                        <a href="{{ route('drive.index', $folder->uuid) }}" class="fw-bold text-dark text-truncate text-decoration-none d-block" style="min-width: 0;" title="{{ $folder->name }}">
                             {{ $folder->name }}
                         </a>
                     </div>
@@ -260,33 +267,34 @@
                             $isSharedPublic = $file->hasActivePublicShare();
                             $shareUrl = $isSharedPublic ? $file->shareLink->public_url : '';
                         @endphp
-                        <div class="folder-file-row d-flex align-items-center justify-content-between p-1 px-2 rounded mb-1">
-                            <div class="d-flex align-items-center gap-2 text-truncate me-2">
+                        <div class="folder-file-row d-flex align-items-center justify-content-between gap-1 p-1 px-2 rounded mb-1" style="min-width: 0;">
+                            <div class="d-flex align-items-center gap-2 me-1" style="min-width: 0; flex: 1 1 auto;">
                                 <i class="bi {{ $file->icon_class }} fs-5 flex-shrink-0"></i>
-                                <div class="text-truncate">
+                                <div style="min-width: 0; flex: 1 1 auto;">
                                     <a href="javascript:void(0)" 
                                        onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ auth()->user()->can('share', $file) ? 'true' : 'false' }}, '{{ $shareUrl }}')" 
-                                       class="text-dark fw-semibold small text-decoration-none text-truncate d-inline-block" 
-                                       style="max-width: 185px;" 
+                                       class="text-dark fw-semibold small text-decoration-none text-truncate d-block" 
                                        title="View / Preview: {{ $file->name }}">
                                         {{ $file->name }}
                                     </a>
-                                    @if($isSharedPublic)
-                                        <i class="bi bi-globe2 text-success ms-1" style="font-size: 0.72rem;" title="Public link enabled"></i>
-                                    @endif
+                                    <div class="text-muted font-monospace" style="font-size: 0.68rem;">
+                                        {{ $file->formatted_size }}
+                                        @if($isSharedPublic)
+                                            <i class="bi bi-globe2 text-success ms-1" title="Public link enabled"></i>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
-                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                                <span class="text-muted font-monospace me-1" style="font-size: 0.72rem;">{{ $file->formatted_size }}</span>
+                            <div class="d-flex align-items-center gap-0 flex-shrink-0">
                                 <a href="javascript:void(0)" 
                                    onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ auth()->user()->can('share', $file) ? 'true' : 'false' }}, '{{ $shareUrl }}')" 
-                                   class="btn btn-sm btn-link text-primary p-0 px-1" 
+                                   class="btn btn-sm btn-link text-primary p-1" 
                                    title="View / Preview">
                                     <i class="bi bi-eye"></i>
                                 </a>
                                 @if($isSharedPublic)
                                 <button type="button"
-                                        class="btn btn-sm btn-link text-success p-0 px-1"
+                                        class="btn btn-sm btn-link text-success p-1"
                                         onclick="copyShareUrl('{{ $shareUrl }}', this)"
                                         title="Copy Public Link">
                                     <i class="bi bi-link-45deg"></i>
@@ -294,14 +302,14 @@
                                 @endif
                                 @can('share', $file)
                                 <button type="button"
-                                        class="btn btn-sm btn-link text-success p-0 px-1"
+                                        class="btn btn-sm btn-link text-success p-1"
                                         onclick="openShareModal('file', {{ $file->id }}, '{{ addslashes($file->name) }}')"
                                         title="Share File">
                                     <i class="bi bi-share"></i>
                                 </button>
                                 @endcan
                                 <a href="{{ route('files.download', $file->id) }}" 
-                                   class="btn btn-sm btn-link text-secondary p-0 px-1" 
+                                   class="btn btn-sm btn-link text-secondary p-1" 
                                    title="Download File">
                                     <i class="bi bi-download"></i>
                                 </a>
@@ -317,33 +325,34 @@
                                 $isSharedPublic = $file->hasActivePublicShare();
                                 $shareUrl = $isSharedPublic ? $file->shareLink->public_url : '';
                             @endphp
-                            <div class="folder-file-row d-flex align-items-center justify-content-between p-1 px-2 rounded mb-1">
-                                <div class="d-flex align-items-center gap-2 text-truncate me-2">
+                            <div class="folder-file-row d-flex align-items-center justify-content-between gap-1 p-1 px-2 rounded mb-1" style="min-width: 0;">
+                                <div class="d-flex align-items-center gap-2 me-1" style="min-width: 0; flex: 1 1 auto;">
                                     <i class="bi {{ $file->icon_class }} fs-5 flex-shrink-0"></i>
-                                    <div class="text-truncate">
+                                    <div style="min-width: 0; flex: 1 1 auto;">
                                         <a href="javascript:void(0)" 
                                            onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ auth()->user()->can('share', $file) ? 'true' : 'false' }}, '{{ $shareUrl }}')" 
-                                           class="text-dark fw-semibold small text-decoration-none text-truncate d-inline-block" 
-                                           style="max-width: 185px;" 
+                                           class="text-dark fw-semibold small text-decoration-none text-truncate d-block" 
                                            title="View / Preview: {{ $file->name }}">
                                             {{ $file->name }}
                                         </a>
-                                        @if($isSharedPublic)
-                                            <i class="bi bi-globe2 text-success ms-1" style="font-size: 0.72rem;" title="Public link enabled"></i>
-                                        @endif
+                                        <div class="text-muted font-monospace" style="font-size: 0.68rem;">
+                                            {{ $file->formatted_size }}
+                                            @if($isSharedPublic)
+                                                <i class="bi bi-globe2 text-success ms-1" title="Public link enabled"></i>
+                                            @endif
+                                        </div>
                                     </div>
                                 </div>
-                                <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                                    <span class="text-muted font-monospace me-1" style="font-size: 0.72rem;">{{ $file->formatted_size }}</span>
+                                <div class="d-flex align-items-center gap-0 flex-shrink-0">
                                     <a href="javascript:void(0)" 
                                        onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ auth()->user()->can('share', $file) ? 'true' : 'false' }}, '{{ $shareUrl }}')" 
-                                       class="btn btn-sm btn-link text-primary p-0 px-1" 
+                                       class="btn btn-sm btn-link text-primary p-1" 
                                        title="View / Preview">
                                         <i class="bi bi-eye"></i>
                                     </a>
                                     @if($isSharedPublic)
                                     <button type="button"
-                                            class="btn btn-sm btn-link text-success p-0 px-1"
+                                            class="btn btn-sm btn-link text-success p-1"
                                             onclick="copyShareUrl('{{ $shareUrl }}', this)"
                                             title="Copy Public Link">
                                         <i class="bi bi-link-45deg"></i>
@@ -351,14 +360,14 @@
                                     @endif
                                     @can('share', $file)
                                     <button type="button"
-                                            class="btn btn-sm btn-link text-success p-0 px-1"
+                                            class="btn btn-sm btn-link text-success p-1"
                                             onclick="openShareModal('file', {{ $file->id }}, '{{ addslashes($file->name) }}')"
                                             title="Share File">
                                         <i class="bi bi-share"></i>
                                     </button>
                                     @endcan
                                     <a href="{{ route('files.download', $file->id) }}" 
-                                       class="btn btn-sm btn-link text-secondary p-0 px-1" 
+                                       class="btn btn-sm btn-link text-secondary p-1" 
                                        title="Download File">
                                         <i class="bi bi-download"></i>
                                     </a>
@@ -401,6 +410,7 @@
                 <span>
                     @if($folder->assignedUser)
                         <i class="bi bi-person-fill me-1 text-primary"></i>{{ $folder->assignedUser->name }}
+                        <span class="d-block text-muted" style="font-size: 0.66rem;">{{ $folder->assignedUser->email }}</span>
                     @else
                         <i class="bi bi-building me-1"></i>{{ $folder->department?->code ?? 'Global' }}
                     @endif
@@ -414,16 +424,94 @@
         @endforeach
     </div>
 
-    <!-- Folders List / Table View -->
+    <!-- Folders List View (Google Drive-style Mobile List + Desktop Table) -->
     <div id="foldersListView" class="card shadow-sm border mb-4">
-        <div class="table-responsive">
+        <!-- Mobile Google Drive-style Folder List (< 768px) -->
+        <div class="gdrive-mobile-list d-md-none">
+            @foreach($folders as $folder)
+            @php
+                $subCount = $folder->children_count ?? $folder->children()->count();
+                $fileCount = $folder->files->count();
+            @endphp
+            <div class="gdrive-mobile-item">
+                <a href="{{ route('drive.index', $folder->uuid) }}" class="gdrive-mobile-icon text-decoration-none" style="background: {{ $folder->color }}18;">
+                    <i class="bi bi-folder-fill fs-4" style="color: {{ $folder->color }}"></i>
+                </a>
+                <a href="{{ route('drive.index', $folder->uuid) }}" class="gdrive-mobile-body text-decoration-none">
+                    <span class="gdrive-mobile-title">{{ $folder->name }}</span>
+                    <div class="gdrive-mobile-meta">
+                        <span>
+                            @if($subCount > 0)
+                                {{ $subCount }} {{ \Illuminate\Support\Str::plural('folder', $subCount) }}@if($fileCount > 0) &bull; @endif
+                            @endif
+                            @if($fileCount > 0 || $subCount === 0)
+                                {{ $fileCount }} {{ \Illuminate\Support\Str::plural('file', $fileCount) }}
+                            @endif
+                        </span>
+                        @if($folder->assignedUser && auth()->user()->isSuperAdmin())
+                            <span>&bull; {{ $folder->assignedUser->name }}</span>
+                        @endif
+                    </div>
+                    @if($folder->assignedUser && auth()->user()->isSuperAdmin())
+                        <div class="text-muted text-truncate" style="font-size: 0.68rem;">{{ $folder->assignedUser->email }}</div>
+                    @endif
+                </a>
+                <div class="gdrive-mobile-action dropdown">
+                    <button class="btn btn-sm btn-light border-0 text-secondary" type="button" data-bs-toggle="dropdown" aria-label="Folder actions">
+                        <i class="bi bi-three-dots-vertical"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li>
+                            <a class="dropdown-item" href="{{ route('drive.index', $folder->uuid) }}">
+                                <i class="bi bi-folder2-open me-2 text-primary"></i>Open Folder
+                            </a>
+                        </li>
+                        @can('update', $folder)
+                        <li>
+                            <button type="button" class="dropdown-item" onclick="openRenameModal('folder', {{ $folder->id }}, '{{ addslashes($folder->name) }}')">
+                                <i class="bi bi-pencil me-2 text-warning"></i>Rename
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item" onclick="openMoveModal('folder', {{ $folder->id }}, '{{ addslashes($folder->name) }}')">
+                                <i class="bi bi-folder-symlink me-2 text-info"></i>Move
+                            </button>
+                        </li>
+                        @endcan
+                        @can('share', $folder)
+                        <li>
+                            <button type="button" class="dropdown-item" onclick="openShareModal('folder', {{ $folder->id }}, '{{ addslashes($folder->name) }}')">
+                                <i class="bi bi-share me-2 text-success"></i>Share & Permissions
+                            </button>
+                        </li>
+                        @endcan
+                        @can('delete', $folder)
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form action="{{ route('folders.destroy', $folder->id) }}" method="POST" onsubmit="return confirm('Move folder \'{{ $folder->name }}\' and its contents to Recycle Bin?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="bi bi-trash3 me-2"></i>Delete Folder
+                                </button>
+                            </form>
+                        </li>
+                        @endcan
+                    </ul>
+                </div>
+            </div>
+            @endforeach
+        </div>
+
+        <!-- Desktop Table View (>= 768px) -->
+        <div class="table-responsive d-none d-md-block">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light small text-uppercase">
                     <tr>
-                        <th style="min-width: 250px;">Folder Name</th>
-                        <th style="min-width: 140px;">Contents</th>
-                        <th style="min-width: 150px;">Assigned User</th>
-                        <th class="text-end" style="min-width: 120px;">Actions</th>
+                        <th>Folder Name</th>
+                        <th>Contents</th>
+                        <th>Assigned User</th>
+                        <th class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -435,8 +523,8 @@
                     <tr>
                         <td>
                             <div class="d-flex align-items-center gap-2">
-                                <i class="bi bi-folder-fill fs-5" style="color: {{ $folder->color }}"></i>
-                                <a href="{{ route('drive.index', $folder->uuid) }}" class="fw-bold text-dark text-decoration-none">
+                                <i class="bi bi-folder-fill fs-5 flex-shrink-0" style="color: {{ $folder->color }}"></i>
+                                <a href="{{ route('drive.index', $folder->uuid) }}" class="fw-bold text-dark text-decoration-none text-wrap-anywhere">
                                     {{ $folder->name }}
                                 </a>
                             </div>
@@ -453,13 +541,14 @@
                         </td>
                         <td class="small text-muted">
                             @if($folder->assignedUser)
-                                <i class="bi bi-person-fill me-1 text-primary"></i>{{ $folder->assignedUser->name }}
+                                <div class="fw-semibold text-dark"><i class="bi bi-person-fill me-1 text-primary"></i>{{ $folder->assignedUser->name }}</div>
+                                <div style="font-size: 0.72rem;" class="text-break">{{ $folder->assignedUser->email }}</div>
                             @else
                                 <i class="bi bi-building me-1"></i>{{ $folder->department?->code ?? 'Global' }}
                             @endif
                         </td>
                         <td class="text-end">
-                            <a href="{{ route('drive.index', $folder->uuid) }}" class="btn btn-sm btn-outline-primary fw-semibold">
+                            <a href="{{ route('drive.index', $folder->uuid) }}" class="btn btn-sm btn-outline-primary fw-semibold text-nowrap">
                                 <i class="bi bi-folder2-open me-1"></i>Open Folder
                             </a>
                         </td>
@@ -480,16 +569,150 @@
 
     @if($files->count() > 0)
     <div class="card">
-        <div class="table-responsive">
+        <!-- Mobile Google Drive-style File List (< 768px) -->
+        <div class="gdrive-mobile-list d-md-none">
+            @foreach($files as $file)
+            @php
+                $shareLink = $file->shareLink;
+                $isSharedPublic = $file->hasActivePublicShare();
+                $isShareExpired = $shareLink && $shareLink->access_type === 'public' && $shareLink->is_enabled && $shareLink->isExpired();
+                $shareUrl = $isSharedPublic ? $shareLink->public_url : '';
+                $canShareFile = auth()->user()->can('share', $file);
+            @endphp
+            <div class="gdrive-mobile-item" id="mobile-file-row-{{ $file->id }}">
+                <button type="button"
+                        class="gdrive-mobile-icon border-0 p-0"
+                        onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ $canShareFile ? 'true' : 'false' }}, '{{ $shareUrl }}')"
+                        aria-label="Preview {{ $file->name }}">
+                    <i class="bi {{ $file->icon_class }} fs-4"></i>
+                </button>
+                <div class="gdrive-mobile-body">
+                    <a href="javascript:void(0)"
+                       onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ $canShareFile ? 'true' : 'false' }}, '{{ $shareUrl }}')"
+                       class="gdrive-mobile-title"
+                       title="{{ $file->name }}">
+                        {{ $file->name }}
+                    </a>
+                    <div class="gdrive-mobile-meta">
+                        <span class="fw-medium text-dark">{{ $file->formatted_size }}</span>
+                        <span>&bull;</span>
+                        <span>{{ $file->created_at->format('M d, Y') }}</span>
+                        <span>&bull;</span>
+                        <span>{{ $file->uploader?->name ?? 'System' }}</span>
+                    </div>
+                    <div class="gdrive-mobile-meta mt-1">
+                        @if($file->folder && auth()->user()->can('view', $file->folder))
+                            <a href="{{ route('drive.index', $file->folder->uuid) }}" class="text-decoration-none text-muted text-truncate" style="max-width: 100%;">
+                                <i class="bi bi-folder2 text-primary me-1"></i>{{ $file->folder->name }}
+                            </a>
+                        @elseif($file->folder)
+                            <span class="text-primary"><i class="bi bi-person-check me-1"></i>Shared with you</span>
+                        @endif
+                        @if($file->extension === 'zip' || str_ends_with(strtolower($file->name), '.zip'))
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.62rem;">ZIP</span>
+                        @endif
+                        @if($isSharedPublic)
+                            <span class="badge bg-success-subtle text-success border border-success-subtle share-status-badge" data-file-id="{{ $file->id }}" style="font-size: 0.62rem;">
+                                <i class="bi bi-globe2 me-1"></i>Public
+                                @if($shareLink->hasPassword())
+                                    <i class="bi bi-lock-fill ms-1"></i>
+                                @endif
+                            </span>
+                        @elseif($isShareExpired)
+                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle share-status-badge" data-file-id="{{ $file->id }}" style="font-size: 0.62rem;">
+                                <i class="bi bi-clock-history me-1"></i>Expired
+                            </span>
+                        @else
+                            <span class="badge bg-success-subtle text-success border border-success-subtle share-status-badge d-none" data-file-id="{{ $file->id }}" style="font-size: 0.62rem;"></span>
+                        @endif
+                    </div>
+                </div>
+                <div class="gdrive-mobile-action dropdown">
+                    <button class="btn btn-sm btn-light border-0 text-secondary" type="button" data-bs-toggle="dropdown" aria-label="Actions for {{ $file->name }}">
+                        <i class="bi bi-three-dots-vertical"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li>
+                            <button type="button" class="dropdown-item" onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ $canShareFile ? 'true' : 'false' }}, '{{ $shareUrl }}')">
+                                <i class="bi bi-eye me-2 text-primary"></i>Preview
+                            </button>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{{ route('files.download', $file->id) }}">
+                                <i class="bi bi-download me-2 text-secondary"></i>Download
+                            </a>
+                        </li>
+                        @if($canShareFile)
+                        <li>
+                            <button type="button" class="dropdown-item" onclick="openShareModal('file', {{ $file->id }}, '{{ addslashes($file->name) }}')">
+                                <i class="bi bi-share me-2 text-success"></i>Share File
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item copy-link-btn" data-file-id="{{ $file->id }}" data-share-url="{{ $shareUrl }}" onclick="handleCopyLinkClick(this, {{ $file->id }}, '{{ addslashes($file->name) }}')">
+                                <i class="bi bi-link-45deg me-2 text-success"></i>Copy Link
+                            </button>
+                        </li>
+                        @endif
+                        @if($file->extension === 'zip' || str_ends_with(strtolower($file->name), '.zip'))
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form action="{{ route('files.extract', $file->id) }}" method="POST">
+                                @csrf
+                                <button type="submit" class="dropdown-item text-primary fw-semibold">
+                                    <i class="bi bi-file-earmark-zip me-2 text-primary"></i>Extract Archive...
+                                </button>
+                            </form>
+                        </li>
+                        @endif
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <button type="button" class="dropdown-item" onclick="openVersionModal({{ $file->id }}, '{{ addslashes($file->name) }}')">
+                                <i class="bi bi-clock-history me-2 text-info"></i>Version History
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item" onclick="openRenameModal('file', {{ $file->id }}, '{{ addslashes($file->name) }}')">
+                                <i class="bi bi-pencil me-2 text-warning"></i>Rename
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item" onclick="openMoveModal('file', {{ $file->id }}, '{{ addslashes($file->name) }}')">
+                                <i class="bi bi-folder-symlink me-2 text-primary"></i>Move
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item" onclick="openShareModal('file', {{ $file->id }}, '{{ addslashes($file->name) }}')">
+                                <i class="bi bi-shield-check me-2 text-success"></i>Manage Permissions
+                            </button>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form action="{{ route('files.destroy', $file->id) }}" method="POST" onsubmit="return confirm('Move \'{{ $file->name }}\' to Recycle Bin?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="bi bi-trash3 me-2"></i>Delete File
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            @endforeach
+        </div>
+
+        <!-- Desktop Table View (>= 768px) -->
+        <div class="table-responsive d-none d-md-block">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light small text-muted">
                     <tr>
                         <th style="width: 40px;"></th>
                         <th>Name</th>
                         <th>Size</th>
-                        <th>Uploaded By</th>
-                        <th>Date</th>
-                        <th>Checksum (SHA-256)</th>
+                        <th class="d-none d-lg-table-cell">Uploaded By</th>
+                        <th class="d-none d-lg-table-cell">Date</th>
+                        <th class="d-none d-xl-table-cell">Checksum (SHA-256)</th>
                         <th class="text-end" style="width: 120px;">Actions</th>
                     </tr>
                 </thead>
@@ -509,7 +732,7 @@
                         <td>
                             <div class="d-flex align-items-center gap-2">
                                 <div>
-                                    <div class="fw-semibold text-dark text-truncate" style="max-width: 280px;" title="{{ $file->name }}">
+                                    <div class="fw-semibold text-dark text-wrap-anywhere" style="max-width: 300px;" title="{{ $file->name }}">
                                         <a href="javascript:void(0)" onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ $canShareFile ? 'true' : 'false' }}, '{{ $shareUrl }}')" class="text-decoration-none text-dark" title="Click to View: {{ $file->name }}">
                                             {{ $file->name }}
                                         </a>
@@ -533,20 +756,23 @@
                                     </div>
                                     <div class="d-flex align-items-center gap-2 text-muted" style="font-size: 0.72rem;">
                                         <span>{{ $file->mime_type }}</span>
-                                        @if($file->folder)
+                                        @if($file->folder && auth()->user()->can('view', $file->folder))
                                         <span>•</span>
                                         <a href="{{ route('drive.index', $file->folder->uuid) }}" class="text-decoration-none text-muted" title="Located in folder: {{ $file->folder->name }}">
                                             <i class="bi bi-folder2 text-primary me-1"></i>{{ $file->folder->name }}
                                         </a>
+                                        @elseif($file->folder)
+                                        <span>•</span>
+                                        <span class="text-primary"><i class="bi bi-person-check me-1"></i>Shared with you</span>
                                         @endif
                                     </div>
                                 </div>
                             </div>
                         </td>
-                        <td class="small fw-semibold text-dark">{{ $file->formatted_size }}</td>
-                        <td class="small text-muted">{{ $file->uploader?->name ?? 'System' }}</td>
-                        <td class="small text-muted">{{ $file->created_at->format('M d, Y H:i') }}</td>
-                        <td class="small text-muted font-monospace" style="font-size: 0.7rem;" title="{{ $file->checksum_sha256 }}">
+                        <td class="small fw-semibold text-dark text-nowrap">{{ $file->formatted_size }}</td>
+                        <td class="small text-muted d-none d-lg-table-cell">{{ $file->uploader?->name ?? 'System' }}</td>
+                        <td class="small text-muted d-none d-lg-table-cell text-nowrap">{{ $file->created_at->format('M d, Y H:i') }}</td>
+                        <td class="small text-muted font-monospace d-none d-xl-table-cell" style="font-size: 0.7rem;" title="{{ $file->checksum_sha256 }}">
                             {{ substr($file->checksum_sha256, 0, 12) }}...{{ substr($file->checksum_sha256, -6) }}
                         </td>
                         <td class="text-end">
@@ -759,7 +985,7 @@
                     <i class="bi bi-cloud-arrow-up display-4 text-primary d-block mb-2"></i>
                     <h6 class="fw-bold">Drag and drop files here</h6>
                     <p class="text-muted small mb-3">Supports any file size (multi-GB files uploaded in safe chunks)</p>
-                    <input type="file" name="files[]" id="fileInput" class="form-control d-inline-block w-auto" multiple required>
+                    <input type="file" name="files[]" id="fileInput" class="form-control w-100 mx-auto" style="max-width: 360px;" multiple required>
                     <div class="small text-muted mt-2">All files stored privately with SHA-256 integrity verification.</div>
                 </div>
 
@@ -830,7 +1056,7 @@
 
 <!-- 5. Share & Permissions Modal -->
 <div class="modal fade" id="shareModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
                 <h6 class="modal-title fw-bold">
@@ -982,8 +1208,8 @@
 
                 <!-- Existing Permissions Table -->
                 <h6 class="fw-semibold small text-muted mb-2">Explicit Item Permissions</h6>
-                <div class="table-responsive">
-                    <table class="table table-sm table-bordered align-middle small mb-0">
+                <div class="table-responsive table-stack-mobile-wrap">
+                    <table class="table table-sm table-bordered align-middle small mb-0 table-stack-mobile">
                         <thead class="table-light">
                             <tr>
                                 <th>User</th>
@@ -997,7 +1223,7 @@
                         </thead>
                         <tbody id="sharePermissionsList">
                             <tr>
-                                <td colspan="7" class="text-center py-3 text-muted">Loading permissions...</td>
+                                <td colspan="7" class="text-center py-3 text-muted mobile-cell-empty">Loading permissions...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1010,32 +1236,34 @@
     </div>
 </div>
 
-<!-- 6. Preview Modal -->
+<!-- 6. Preview Modal (Fully Responsive with Inline PDF.js) -->
 <div class="modal fade" id="previewModal" tabindex="-1">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-fullscreen-sm-down modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content shadow-lg border-0">
-            <div class="modal-header d-flex justify-content-between align-items-center bg-light">
-                <div class="d-flex align-items-center gap-2 text-truncate me-2">
-                    <i class="bi bi-file-earmark-text text-primary fs-5"></i>
-                    <h6 class="modal-title fw-bold text-truncate mb-0" id="previewModalTitle">Document Preview</h6>
+            <div class="preview-modal-header">
+                <div class="preview-header-top">
+                    <div class="preview-header-title-wrap">
+                        <i class="bi bi-file-earmark-text text-primary fs-5 flex-shrink-0"></i>
+                        <h6 class="modal-title fw-bold text-truncate mb-0" id="previewModalTitle">Document Preview</h6>
+                    </div>
+                    <button type="button" class="btn-close flex-shrink-0" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="d-flex align-items-center gap-2">
+                <div class="preview-toolbar">
                     <button type="button" id="previewModalCopyLink" class="btn btn-sm btn-outline-success d-none" title="Copy public share link">
-                        <i class="bi bi-link-45deg me-1"></i> Copy Link
+                        <i class="bi bi-link-45deg"></i><span>Copy Link</span>
                     </button>
                     <button type="button" id="previewModalShare" class="btn btn-sm btn-success d-none" title="Share file">
-                        <i class="bi bi-share me-1"></i> Share
+                        <i class="bi bi-share"></i><span>Share</span>
                     </button>
-                    <a id="previewModalNewTab" href="#" target="_blank" class="btn btn-sm btn-outline-primary" title="Open in new window / full tab">
-                        <i class="bi bi-box-arrow-up-right me-1"></i> Full View
+                    <a id="previewModalNewTab" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary" title="Open in new window / full tab">
+                        <i class="bi bi-box-arrow-up-right"></i><span>Full View</span>
                     </a>
                     <a id="previewModalDownload" href="#" class="btn btn-sm btn-outline-secondary" download title="Download file">
-                        <i class="bi bi-download me-1"></i> Download
+                        <i class="bi bi-download"></i><span>Download</span>
                     </a>
-                    <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
             </div>
-            <div class="modal-body p-0 text-center bg-dark" style="min-height: 550px;" id="previewModalBody">
+            <div class="modal-body p-0 text-center bg-dark" style="min-height: 60vh;" id="previewModalBody">
                 <!-- Content injected dynamically -->
             </div>
         </div>
@@ -1056,13 +1284,13 @@
                     @csrf
                     <h6 class="fw-semibold small mb-2">Upload New Version</h6>
                     <div class="row g-2 align-items-center">
-                        <div class="col-md-6">
+                        <div class="col-12 col-md-6">
                             <input type="file" name="version_file" class="form-control form-control-sm" required>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-12 col-md-4">
                             <input type="text" name="change_summary" class="form-control form-control-sm" placeholder="Summary of changes...">
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-12 col-md-2">
                             <button type="submit" class="btn btn-sm btn-primary w-100">Upload</button>
                         </div>
                     </div>
@@ -1074,7 +1302,7 @@
     </div>
 </div>
 <!-- Toast Notification for Copy Link -->
-<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1090;">
+<div class="drive-toast-container">
     <div id="shareToast" class="toast align-items-center text-bg-dark border-0 shadow" role="alert" aria-live="assertive" aria-atomic="true">
         <div class="d-flex">
             <div class="toast-body d-flex align-items-center gap-2">
@@ -1432,15 +1660,15 @@
 
                 tbody.innerHTML = data.permissions.map(p => `
                     <tr>
-                        <td class="fw-semibold">${p.user.name} (${p.user.email})</td>
-                        <td class="text-center">${p.can_view ? '<i class="bi bi-check-lg text-success"></i>' : '<i class="bi bi-x-lg text-muted"></i>'}</td>
-                        <td class="text-center">${p.can_download ? '<i class="bi bi-check-lg text-success"></i>' : '<i class="bi bi-x-lg text-muted"></i>'}</td>
-                        <td class="text-center">${p.can_upload ? '<i class="bi bi-check-lg text-success"></i>' : '<i class="bi bi-x-lg text-muted"></i>'}</td>
-                        <td class="text-center">${p.can_edit ? '<i class="bi bi-check-lg text-success"></i>' : '<i class="bi bi-x-lg text-muted"></i>'}</td>
-                        <td class="text-center">${p.can_delete ? '<i class="bi bi-check-lg text-success"></i>' : '<i class="bi bi-x-lg text-muted"></i>'}</td>
-                        <td class="text-end">
+                        <td class="fw-semibold mobile-cell-primary">${p.user.name} <span class="text-muted fw-normal">(${p.user.email})</span></td>
+                        <td class="text-center" data-label="View">${p.can_view ? '<i class="bi bi-check-lg text-success"></i>' : '<i class="bi bi-x-lg text-muted"></i>'}</td>
+                        <td class="text-center" data-label="Download">${p.can_download ? '<i class="bi bi-check-lg text-success"></i>' : '<i class="bi bi-x-lg text-muted"></i>'}</td>
+                        <td class="text-center" data-label="Upload">${p.can_upload ? '<i class="bi bi-check-lg text-success"></i>' : '<i class="bi bi-x-lg text-muted"></i>'}</td>
+                        <td class="text-center" data-label="Edit">${p.can_edit ? '<i class="bi bi-check-lg text-success"></i>' : '<i class="bi bi-x-lg text-muted"></i>'}</td>
+                        <td class="text-center" data-label="Delete">${p.can_delete ? '<i class="bi bi-check-lg text-success"></i>' : '<i class="bi bi-x-lg text-muted"></i>'}</td>
+                        <td class="text-end mobile-cell-actions">
                             <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="revokePermission(${p.user_id})">
-                                <i class="bi bi-x-circle"></i>
+                                <i class="bi bi-x-circle me-1 d-md-none"></i><span class="d-md-none">Revoke</span><i class="bi bi-x-circle d-none d-md-inline"></i>
                             </button>
                         </td>
                     </tr>
@@ -1583,34 +1811,37 @@
             body.innerHTML = `<img src="${previewUrl}" class="img-fluid rounded shadow" style="max-height: 80vh; max-width: 100%; object-fit: contain;">`;
         } else if (mime === 'application/pdf' || ext === 'pdf') {
             body.className = 'modal-body p-0 text-center bg-dark position-relative';
-            body.innerHTML = `
-                <div id="pdfLoadingSpinner" class="d-flex flex-column align-items-center justify-content-center text-white py-5" style="position: absolute; width: 100%; height: 100%; min-height: 720px; top: 0; left: 0; z-index: 1; background: rgba(15, 23, 42, 0.95);">
-                    <div class="spinner-border text-primary mb-3" role="status"></div>
-                    <div class="small text-light">Loading document preview...</div>
-                </div>
-                <iframe src="${previewUrl}#toolbar=1" width="100%" height="720px" style="border:none; display:block; background:#fff; position: relative; z-index: 2;" onload="document.getElementById('pdfLoadingSpinner')?.remove()"></iframe>
-            `;
+            if (window.ArklePdfViewer) {
+                window.ArklePdfViewer.render(body, previewUrl, {
+                    filename: filename,
+                    allowDownload: true,
+                    maxHeightCss: window.innerWidth < 576 ? 'calc(100dvh - 175px)' : '72vh',
+                    fallbackHeightCss: window.innerWidth < 576 ? 'calc(100dvh - 175px)' : '72vh',
+                });
+            } else {
+                body.innerHTML = `<iframe src="${previewUrl}#toolbar=1" width="100%" height="720px" style="border:none; display:block; background:#fff;"></iframe>`;
+            }
         } else if (mime.startsWith('video/') || ['mp4', 'webm', 'ogg', 'mov'].includes(ext)) {
-            body.className = 'modal-body p-3 text-center bg-dark';
-            body.innerHTML = `<video src="${previewUrl}" controls autoplay class="w-100 rounded" style="max-height: 75vh;"></video>`;
+            body.className = 'modal-body p-2 p-md-3 text-center bg-dark';
+            body.innerHTML = `<video src="${previewUrl}" controls playsinline class="w-100 rounded" style="max-height: 75vh;"></video>`;
         } else if (mime.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'm4a'].includes(ext)) {
-            body.className = 'modal-body p-5 text-center bg-dark d-flex align-items-center justify-content-center';
-            body.innerHTML = `<audio src="${previewUrl}" controls class="w-75"></audio>`;
+            body.className = 'modal-body p-4 p-md-5 text-center bg-dark d-flex align-items-center justify-content-center';
+            body.innerHTML = `<audio src="${previewUrl}" controls class="w-100" style="max-width: 480px;"></audio>`;
         } else if (['txt', 'csv', 'json', 'log', 'md', 'html', 'xml'].includes(ext)) {
             body.className = 'modal-body p-0 bg-light';
-            body.innerHTML = `<iframe src="${previewUrl}" width="100%" height="650px" style="border:none; display:block; background:#fff;"></iframe>`;
+            body.innerHTML = `<iframe src="${previewUrl}" width="100%" style="height: 70vh; min-height: 360px; border:none; display:block; background:#fff;"></iframe>`;
         } else {
-            body.className = 'modal-body p-5 text-center bg-light';
+            body.className = 'modal-body p-4 p-md-5 text-center bg-light';
             body.innerHTML = `
-                <div class="py-5">
+                <div class="py-4 py-md-5">
                     <i class="bi bi-file-earmark-break text-muted" style="font-size: 4rem;"></i>
-                    <h5 class="fw-bold mt-3">${filename}</h5>
+                    <h5 class="fw-bold mt-3 text-break">${filename}</h5>
                     <p class="text-muted">Direct preview is not supported for this file type in browser.</p>
-                    <div class="d-flex justify-content-center gap-2 mt-4">
+                    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
                         <a href="${downloadUrl || previewUrl}" class="btn btn-primary">
                             <i class="bi bi-download me-1"></i> Download File
                         </a>
-                        <a href="${previewUrl}" target="_blank" class="btn btn-outline-secondary">
+                        <a href="${previewUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary">
                             <i class="bi bi-box-arrow-up-right me-1"></i> Open Raw
                         </a>
                     </div>
@@ -1618,8 +1849,18 @@
             `;
         }
 
-        new bootstrap.Modal(document.getElementById('previewModal')).show();
+        const previewModalEl = document.getElementById('previewModal');
+        bootstrap.Modal.getOrCreateInstance(previewModalEl).show();
     }
+
+    // Release PDF.js canvases and tasks when preview modal closes
+    document.getElementById('previewModal')?.addEventListener('hidden.bs.modal', function() {
+        if (window.ArklePdfViewer) {
+            window.ArklePdfViewer.destroy();
+        }
+        const body = document.getElementById('previewModalBody');
+        if (body) body.innerHTML = '';
+    });
 
     // Open Version Modal
     function openVersionModal(fileId, fileName) {

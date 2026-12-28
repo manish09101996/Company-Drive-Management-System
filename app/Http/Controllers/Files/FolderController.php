@@ -102,7 +102,17 @@ class FolderController extends Controller
                         ->withCount('children')
                         ->with(['department', 'creator', 'assignedUser', 'files' => $fileTypeFilter]);
 
-                    $filesQuery = File::whereIn('folder_id', $allAllowedFolderIds)
+                    $explicitSharedFileIds = \App\Models\FileUserPermission::where('user_id', $user->id)
+                        ->where('can_view', true)
+                        ->pluck('file_id')
+                        ->toArray();
+
+                    $filesQuery = File::where(function ($q) use ($allAllowedFolderIds, $explicitSharedFileIds) {
+                            $q->whereIn('folder_id', $allAllowedFolderIds);
+                            if (!empty($explicitSharedFileIds)) {
+                                $q->orWhereIn('id', $explicitSharedFileIds);
+                            }
+                        })
                         ->where('name', 'like', "%{$search}%")
                         ->with(['uploader', 'department', 'folder', 'shareLink']);
                 }
@@ -127,14 +137,20 @@ class FolderController extends Controller
                     $filesQuery = File::whereNull('folder_id')
                         ->with(['uploader', 'department', 'folder', 'shareLink']);
                 } else {
-                    // Employees see ONLY their assigned folder
+                    // Employees see ONLY their assigned folder + any individually explicitly shared files
                     $foldersQuery = Folder::whereNull('parent_id')
                         ->where('assigned_user_id', $user->id)
                         ->withCount('children')
-                        ->with(['department', 'creator', 'assignedUser', 'files' => $fileTypeFilter]);
+                        ->with(['department', 'creator', 'assignedUser:id,name,email', 'files' => $fileTypeFilter]);
 
-                    $filesQuery = File::whereRaw('1 = 0')
-                        ->with(['uploader', 'department', 'folder', 'shareLink']);
+                    $explicitSharedFileIds = \App\Models\FileUserPermission::where('user_id', $user->id)
+                        ->where('can_view', true)
+                        ->pluck('file_id')
+                        ->toArray();
+
+                    $filesQuery = empty($explicitSharedFileIds)
+                        ? File::whereRaw('1 = 0')->with(['uploader', 'department', 'folder', 'shareLink'])
+                        : File::whereIn('id', $explicitSharedFileIds)->with(['uploader', 'department', 'folder', 'shareLink']);
                 }
             }
         }

@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'public.share' => \App\Http\Middleware\EnsureValidPublicShare::class,
             'auth.mobile' => \App\Http\Middleware\AuthenticateMobileToken::class,
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
+            'super_admin' => \App\Http\Middleware\EnsureSuperAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

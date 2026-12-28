@@ -18,7 +18,9 @@ class AuthController extends Controller
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route('admin.dashboard');
+            return Auth::user()->isSuperAdmin()
+                ? redirect()->route('admin.dashboard')
+                : redirect()->route('drive.index');
         }
         return view('auth.login');
     }
@@ -74,7 +76,11 @@ class AuthController extends Controller
                 AuditLogService::log('user.login', 'User', $user->id, ['ip' => $request->ip()]);
             } catch (\Throwable) {}
 
-            return redirect()->intended(route('admin.dashboard'));
+            $defaultHome = $user->isSuperAdmin()
+                ? route('admin.dashboard')
+                : route('drive.index');
+
+            return redirect()->intended($defaultHome);
         } catch (\Illuminate\Database\QueryException $e) {
             return back()->withErrors([
                 'email' => 'Database connection error: ' . $e->getMessage() . ' - Please check database credentials in your Hostinger .env file.',

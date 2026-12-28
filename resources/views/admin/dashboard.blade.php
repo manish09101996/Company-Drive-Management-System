@@ -23,13 +23,13 @@
 
 <!-- Storage Warning Alert if active -->
 @if($importWarning)
-<div class="alert alert-warning alert-dismissible fade show d-flex align-items-center shadow-sm mb-4" role="alert">
-    <i class="bi bi-exclamation-triangle-fill fs-4 me-3 text-warning"></i>
-    <div>
+<div class="alert alert-warning alert-dismissible fade show d-flex flex-wrap align-items-center gap-2 shadow-sm mb-4" role="alert">
+    <i class="bi bi-exclamation-triangle-fill fs-4 text-warning flex-shrink-0"></i>
+    <div style="min-width: 0; flex: 1 1 200px;">
         <div class="fw-bold">Storage / Import Notice</div>
-        <div class="small">{{ $importWarning->error_summary }}</div>
+        <div class="small text-wrap-anywhere">{{ $importWarning->error_summary }}</div>
     </div>
-    <a href="{{ route('imports.show', $importWarning->uuid) }}" class="btn btn-sm btn-outline-dark ms-auto me-2">View Job</a>
+    <a href="{{ route('imports.show', $importWarning->uuid) }}" class="btn btn-sm btn-outline-dark flex-shrink-0">View Job</a>
     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
 </div>
 @endif
@@ -104,9 +104,61 @@
     </div>
 </div>
 
-<!-- Storage Breakdown Bar -->
+<!-- All Employee Drives (Super Admin Only) -->
 <div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <i class="bi bi-people-fill me-2 text-primary"></i>
+            <span>Employee Drives</span>
+        </div>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ $employeeDrives->count() }} Drives</span>
+    </div>
+    <div class="table-responsive table-stack-mobile-wrap">
+        <table class="table table-hover align-middle mb-0 table-stack-mobile">
+            <thead class="table-light small text-muted text-uppercase">
+                <tr>
+                    <th>Drive</th>
+                    <th>Employee Name</th>
+                    <th>Email</th>
+                    <th>Folders / Files</th>
+                    <th>Storage Used</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($employeeDrives as $drive)
+                <tr>
+                    <td class="mobile-cell-primary">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-folder-fill fs-5 flex-shrink-0" style="color: {{ $drive['folder']->color }}"></i>
+                            <span class="fw-bold text-dark text-wrap-anywhere">{{ $drive['folder']->name }}</span>
+                        </div>
+                    </td>
+                    <td class="small fw-semibold text-dark" data-label="Employee"><span>{{ $drive['owner']?->name ?? 'Unassigned' }}</span></td>
+                    <td class="small text-muted" data-label="Email"><span class="text-break">{{ $drive['owner']?->email ?? '—' }}</span></td>
+                    <td class="small text-muted" data-label="Contents">
+                        <span>
+                        {{ $drive['subfolders_count'] }} {{ \Illuminate\Support\Str::plural('folder', $drive['subfolders_count']) }}
+                        &bull;
+                        {{ $drive['files_count'] }} {{ \Illuminate\Support\Str::plural('file', $drive['files_count']) }}
+                        </span>
+                    </td>
+                    <td class="small fw-semibold text-dark" data-label="Storage"><span>{{ $drive['storage_formatted'] }}</span></td>
+                    <td class="text-end mobile-cell-actions">
+                        <a href="{{ route('drive.index', $drive['folder']->uuid) }}" class="btn btn-sm btn-outline-primary fw-semibold">
+                            <i class="bi bi-folder2-open me-1"></i>Open
+                        </a>
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Storage Breakdown Bar -->
+<div class="card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
             <i class="bi bi-pie-chart-fill me-2 text-primary"></i>
             <span>Storage Allocation & Categories</span>
@@ -140,7 +192,7 @@
             <div class="progress-bar bg-secondary" role="progressbar" style="width: {{ $othPercent }}%" title="Other: {{ $othPercent }}%"></div>
         </div>
 
-        <div class="row g-2 text-center small text-muted">
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-5 g-2 text-center small text-muted">
             <div class="col">
                 <span class="d-inline-block rounded-circle bg-primary me-1" style="width: 8px; height: 8px;"></span>
                 <span>Docs ({{ $docPercent }}%)</span>
@@ -176,8 +228,8 @@
                 </div>
                 <a href="{{ route('drive.index') }}" class="btn btn-sm btn-link text-decoration-none">View All Files &rarr;</a>
             </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+            <div class="table-responsive table-stack-mobile-wrap">
+                <table class="table table-hover align-middle mb-0 table-stack-mobile">
                     <thead class="table-light small text-muted">
                         <tr>
                             <th>Name</th>
@@ -190,29 +242,29 @@
                     <tbody>
                         @forelse($recentFiles as $file)
                         <tr>
-                            <td>
-                                <div class="d-flex align-items-center gap-2">
-                                    <i class="bi {{ $file->icon_class }} fs-5"></i>
-                                    <div class="text-truncate" style="max-width: 180px;">
-                                        <div class="fw-semibold text-dark small text-truncate" title="{{ $file->name }}">{{ $file->name }}</div>
+                            <td class="mobile-cell-primary">
+                                <div class="d-flex align-items-center gap-2" style="min-width: 0;">
+                                    <i class="bi {{ $file->icon_class }} fs-5 flex-shrink-0"></i>
+                                    <div style="min-width: 0; flex: 1 1 auto;">
+                                        <div class="fw-semibold text-dark small text-wrap-anywhere" title="{{ $file->name }}">{{ $file->name }}</div>
                                         <div class="text-muted" style="font-size: 0.7rem;">{{ $file->created_at->diffForHumans() }}</div>
                                     </div>
                                 </div>
                             </td>
-                            <td class="small text-muted">
-                                {{ $file->folder?->name ?? 'Root Drive' }}
+                            <td class="small text-muted" data-label="Folder">
+                                <span>{{ $file->folder?->name ?? 'Root Drive' }}</span>
                             </td>
-                            <td class="small fw-semibold text-dark">{{ $file->formatted_size }}</td>
-                            <td class="small text-muted">{{ $file->uploader?->name ?? 'System' }}</td>
-                            <td class="text-end">
+                            <td class="small fw-semibold text-dark" data-label="Size"><span>{{ $file->formatted_size }}</span></td>
+                            <td class="small text-muted" data-label="Uploader"><span>{{ $file->uploader?->name ?? 'System' }}</span></td>
+                            <td class="text-end mobile-cell-actions">
                                 <a href="{{ route('files.download', $file->id) }}" class="btn btn-sm btn-light border" title="Download">
-                                    <i class="bi bi-download"></i>
+                                    <i class="bi bi-download me-1 d-md-none"></i><span class="d-md-none">Download</span><i class="bi bi-download d-none d-md-inline"></i>
                                 </a>
                             </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="5" class="text-center py-4 text-muted small">
+                            <td colspan="5" class="text-center py-4 text-muted small mobile-cell-empty">
                                 <i class="bi bi-cloud-arrow-up fs-2 d-block mb-1 text-secondary"></i>
                                 No files uploaded yet. <a href="{{ route('drive.index') }}">Upload your first file</a>
                             </td>
