@@ -40,8 +40,17 @@ class MobileAppDownloadTest extends TestCase
 
     public function test_missing_apk_redirects_gracefully_with_message(): void
     {
+        config(['mobile_app.android_apk_url' => '']);
         $response = $this->get('/download-app/android');
         $response->assertRedirect(route('mobile.download'))
             ->assertSessionHas('error');
+    }
+
+    public function test_android_download_redirects_to_configured_release_url(): void
+    {
+        $url = 'https://github.com/manish09101996/Company-Drive-Management-System/releases/download/latest/ArkleHomesDrive.apk';
+        config(['mobile_app.android_apk_url' => $url]);
+        $this->get('/download-app/android')->assertRedirect($url);
+        $this->get('/download-app')->assertOk()->assertSee('Download Android APK');
     }
 }

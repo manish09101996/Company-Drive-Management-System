@@ -1,5 +1,8 @@
 name: Build Mobile Apps (Android APK & iOS IPA)
 
+permissions:
+  contents: write
+
 on:
   push:
     branches:
@@ -59,6 +62,18 @@ jobs:
         with:
           name: Arkle-Homes-Drive-android-debug-apk
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Rename APK for direct download
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk ../ArkleHomesDrive.apk
+
+      - name: Publish APK to GitHub Release (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Arkle Homes Drive (Latest Android APK)
+          body: Direct installable Android APK for Arkle Homes Drive (https://powderblue-cat-675708.hostingersite.com)
+          files: ArkleHomesDrive.apk
+          make_latest: 'true'
 
   ios-adhoc:
     name: Build iOS Ad Hoc IPA (macOS)

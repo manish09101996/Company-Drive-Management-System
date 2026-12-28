@@ -6,7 +6,10 @@ return [
     'version' => env('MOBILE_APP_VERSION', '1.0.0'),
 
     // Optional external HTTPS URLs (leave empty to serve files uploaded to public/mobile-dist/)
-    'android_apk_url' => env('MOBILE_ANDROID_APK_URL', ''),
+    'android_apk_url' => env(
+        'MOBILE_ANDROID_APK_URL',
+        'https://github.com/manish09101996/Company-Drive-Management-System/releases/download/latest/ArkleHomesDrive.apk'
+    ),
     'ios_manifest_url' => env('MOBILE_IOS_MANIFEST_URL', ''),
 
     // Default local filenames inside public/mobile-dist/

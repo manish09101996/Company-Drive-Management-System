@@ -25,25 +25,25 @@ class MobileAppDownloadController extends Controller
 
     public function downloadAndroid(): BinaryFileResponse|RedirectResponse
     {
+        $filename = (string) config('mobile_app.android_apk_filename', 'ArkleHomesDrive.apk');
+        $path = public_path('mobile-dist/' . $filename);
+
+        if (File::exists($path)) {
+            return response()->download($path, 'Arkle-Homes-Drive.apk', [
+                'Content-Type' => 'application/vnd.android.package-archive',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
         $externalUrl = trim((string) config('mobile_app.android_apk_url', ''));
         if ($externalUrl !== '' && filter_var($externalUrl, FILTER_VALIDATE_URL)) {
             return redirect()->away($externalUrl);
         }
 
-        $filename = (string) config('mobile_app.android_apk_filename', 'ArkleHomesDrive.apk');
-        $path = public_path('mobile-dist/' . $filename);
-
-        if (!File::exists($path)) {
-            return redirect()->route('mobile.download')->with(
-                'error',
-                'The Android APK file has not been uploaded to the server yet. Please contact your administrator.'
-            );
-        }
-
-        return response()->download($path, 'Arkle-Homes-Drive.apk', [
-            'Content-Type' => 'application/vnd.android.package-archive',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return redirect()->route('mobile.download')->with(
+            'error',
+            'The Android APK file has not been uploaded to the server yet. Please contact your administrator.'
+        );
     }
 
     public function installIos(): RedirectResponse
