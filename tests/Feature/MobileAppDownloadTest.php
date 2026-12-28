@@ -13,7 +13,7 @@ class MobileAppDownloadTest extends TestCase
         $response->assertOk()
             ->assertSee('Install Mobile App')
             ->assertSee('Android APK')
-            ->assertSee('iPhone (iOS)')
+            ->assertSee('Install on iPhone')
             ->assertSee(route('mobile.download'));
     }
 
@@ -23,8 +23,8 @@ class MobileAppDownloadTest extends TestCase
         $response->assertOk()
             ->assertSee('Arkle Homes Drive')
             ->assertSee('Android App')
-            ->assertSee('iPhone / iPad (iOS)')
-            ->assertSee('com.arklehomes.drive');
+            ->assertSee('iPhone / iPad')
+            ->assertSee('No App Store');
     }
 
     public function test_authenticated_dashboard_shows_install_app_banner_and_link(): void
@@ -64,10 +64,5 @@ class MobileAppDownloadTest extends TestCase
             ->assertSee('com.arklehomes.drive')
             ->assertSee($ipaUrl)
             ->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
-
-        $this->get('/download-app')
-            ->assertOk()
-            ->assertSee('Install on iPhone (OTA)')
-            ->assertSee('itms-services://');
     }
 }

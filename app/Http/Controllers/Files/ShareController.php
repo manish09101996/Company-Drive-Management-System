@@ -107,6 +107,19 @@ class ShareController extends Controller
                 'target_user_id' => $targetUserId,
                 'permissions' => $perm->toArray(),
             ]);
+
+            try {
+                $targetUser = User::find($targetUserId);
+                if ($targetUser && $targetUser->id !== Auth::id()) {
+                    app(\App\Services\WebPushService::class)->notifyUser(
+                        $targetUser,
+                        'File Shared With You',
+                        Auth::user()->name . " shared \"{$file->name}\" with you.",
+                        'file_shared',
+                        ['file_id' => (string) $file->id, 'folder_uuid' => $file->folder?->uuid]
+                    );
+                }
+            } catch (\Throwable) {}
         }
 
         return response()->json([

@@ -134,6 +134,17 @@ class FileController extends Controller
                 'checksum_sha256' => $fileModel->checksum_sha256,
             ]);
 
+            if (!$user->isSuperAdmin()) {
+                try {
+                    app(\App\Services\WebPushService::class)->notifyAdmins(
+                        'New File Uploaded',
+                        "{$user->name} uploaded \"{$fileModel->name}\"" . ($folder ? " to {$folder->name}" : ''),
+                        'file_uploaded',
+                        ['file_id' => (string) $fileModel->id, 'folder_uuid' => $folder?->uuid]
+                    );
+                } catch (\Throwable) {}
+            }
+
             return response()->json([
                 'success' => true,
                 'complete' => true,
@@ -207,6 +218,17 @@ class FileController extends Controller
                 'size_bytes' => $fileModel->size_bytes,
                 'checksum_sha256' => $fileModel->checksum_sha256,
             ]);
+
+            if (!$user->isSuperAdmin()) {
+                try {
+                    app(\App\Services\WebPushService::class)->notifyAdmins(
+                        'New File Uploaded',
+                        "{$user->name} uploaded \"{$fileModel->name}\"" . ($folder ? " to {$folder->name}" : ''),
+                        'file_uploaded',
+                        ['file_id' => (string) $fileModel->id, 'folder_uuid' => $folder?->uuid]
+                    );
+                } catch (\Throwable) {}
+            }
 
             $uploadedRecords[] = $fileModel;
         }

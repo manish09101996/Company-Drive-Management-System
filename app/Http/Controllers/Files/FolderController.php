@@ -261,6 +261,21 @@ class FolderController extends Controller
             'assigned_user_id' => $assignedUserId,
         ]);
 
+        if ($assignedUserId && $assignedUserId !== $user->id) {
+            try {
+                $assignedUser = User::find($assignedUserId);
+                if ($assignedUser) {
+                    app(\App\Services\WebPushService::class)->notifyUser(
+                        $assignedUser,
+                        'New Folder Assigned',
+                        "{$user->name} assigned folder \"{$folder->name}\" to you.",
+                        'folder_assigned',
+                        ['folder_uuid' => $folder->uuid]
+                    );
+                }
+            } catch (\Throwable) {}
+        }
+
         return back()->with('success', "Folder '{$folder->name}' created successfully.");
     }
 

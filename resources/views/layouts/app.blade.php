@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') - {{ config('app.name', 'Company Drive') }}</title>
+    @include('partials.pwa_head')
 
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -212,7 +213,7 @@
                     <span>Recycle Bin</span>
                 </a>
             </li>
-            <li>
+            <li class="pwa-hide-in-standalone">
                 <a href="{{ route('mobile.download') }}" class="sidebar-link {{ request()->is('download-app*') ? 'active' : '' }}">
                     <i class="bi bi-phone"></i>
                     <span>Install Mobile App</span>
@@ -295,9 +296,14 @@
                 </div>
             </div>
 
-            <div class="d-flex align-items-center gap-3">
-                <!-- Install Mobile App shortcut -->
-                <a href="{{ route('mobile.download') }}" class="btn btn-sm btn-outline-dark d-none d-md-inline-flex align-items-center gap-1" title="Install Android / iOS App">
+            <div class="d-flex align-items-center gap-2 gap-sm-3">
+                <!-- Notifications Bell (Web Push & In-App Alerts) -->
+                <button type="button" class="btn btn-sm btn-light border position-relative" data-bs-toggle="modal" data-bs-target="#pwaNotificationsModal" onclick="window.ArklePWA && window.ArklePWA.loadNotifications()" title="Notifications">
+                    <i class="bi bi-bell"></i>
+                    <span id="pwaNotifDot" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle d-none"></span>
+                </button>
+                <!-- Install Mobile App shortcut (hidden inside installed PWA) -->
+                <a href="{{ route('mobile.download') }}" class="btn btn-sm btn-outline-dark d-none d-md-inline-flex align-items-center gap-1 pwa-hide-in-standalone" title="Install iPhone PWA / Android APK">
                     <i class="bi bi-phone"></i>
                     <span>Get App</span>
                 </a>
@@ -344,8 +350,8 @@
             </div>
         </header>
 
-        <!-- Mobile App Install Prompt Banner (Dismissible, after login) -->
-        <div id="installAppBanner" class="px-4 pt-3 d-none">
+        <!-- Mobile App Install Prompt Banner (Dismissible, auto-hidden inside installed PWA) -->
+        <div id="installAppBanner" class="px-4 pt-3 d-none pwa-hide-in-standalone">
             <div class="alert alert-primary border-0 shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0 py-2 px-3" role="alert">
                 <div class="d-flex align-items-center gap-2 small">
                     <i class="bi bi-phone-fill fs-5 text-primary"></i>
@@ -409,8 +415,71 @@
         </footer>
     </div>
 
+    <!-- Mobile Bottom Navigation Bar (iPhone, iPad & Android Web App-Like Experience) -->
+    <nav class="pwa-bottom-nav" aria-label="Mobile Navigation">
+        <a href="{{ route('admin.dashboard') }}" class="pwa-nav-item {{ request()->is('dashboard') || request()->is('/') ? 'active' : '' }}">
+            <i class="bi bi-house-door{{ request()->is('dashboard') || request()->is('/') ? '-fill' : '' }}"></i>
+            <span>Home</span>
+        </a>
+        <a href="{{ route('drive.index') }}" class="pwa-nav-item {{ request()->is('drive*') ? 'active' : '' }}">
+            <i class="bi bi-folder{{ request()->is('drive*') ? '-fill' : '' }}"></i>
+            <span>Drive</span>
+        </a>
+        <button type="button" class="pwa-nav-item" data-bs-toggle="modal" data-bs-target="#pwaNotificationsModal" onclick="window.ArklePWA && window.ArklePWA.loadNotifications()">
+            <span id="pwaNavNotifDot" class="pwa-nav-badge d-none"></span>
+            <i class="bi bi-bell"></i>
+            <span>Alerts</span>
+        </button>
+        <a href="{{ route('recycle-bin.index') }}" class="pwa-nav-item {{ request()->is('recycle-bin*') ? 'active' : '' }}">
+            <i class="bi bi-trash3"></i>
+            <span>Bin</span>
+        </a>
+        <a href="{{ route('profile') }}" class="pwa-nav-item {{ request()->is('profile*') ? 'active' : '' }}">
+            <i class="bi bi-person{{ request()->is('profile*') ? '-fill' : '' }}"></i>
+            <span>Account</span>
+        </a>
+    </nav>
+
+    <!-- Notifications & Web Push Modal -->
+    <div class="modal fade" id="pwaNotificationsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header">
+                    <h6 class="modal-title fw-bold mb-0"><i class="bi bi-bell-fill text-primary me-2"></i>Notifications</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 p-2 rounded-3 bg-light border">
+                        <button type="button" class="btn btn-sm btn-primary" id="pwaEnablePushBtn">
+                            <i class="bi bi-bell me-1"></i> Enable Push Alerts
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="pwaMarkAllReadBtn">
+                            Mark all read
+                        </button>
+                    </div>
+                    <div id="pwaPushFeedback" class="alert alert-info py-2 px-3 small d-none mb-3"></div>
+
+                    <div id="pwaNotifList" class="list-group list-group-flush mb-3">
+                        <div class="text-center text-muted small py-3">Loading notifications...</div>
+                    </div>
+
+                    @if(Auth::user()->isSuperAdmin())
+                    <form action="{{ route('pwa.admin.announce') }}" method="POST" class="border-top pt-3 mt-2">
+                        @csrf
+                        <div class="fw-semibold small mb-2"><i class="bi bi-megaphone text-warning me-1"></i>Send Admin Announcement</div>
+                        <input type="text" name="title" class="form-control form-control-sm mb-2" placeholder="Announcement title" required maxlength="120">
+                        <textarea name="body" class="form-control form-control-sm mb-2" rows="2" placeholder="Message for all employees..." required maxlength="500"></textarea>
+                        <button type="submit" class="btn btn-sm btn-dark w-100">Send to All Active Users</button>
+                    </form>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap 5 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/pwa/pwa.js"></script>
 
     <script>
         // Sidebar Toggle for Mobile
@@ -435,17 +504,36 @@
             return appBaseUrl + path;
         };
 
-        // Dismissible Install Mobile App Banner
+        // Dismissible Install Mobile App Banner (auto-hidden when already running as installed PWA)
         (function () {
             const banner = document.getElementById('installAppBanner');
             const dismissBtn = document.getElementById('dismissInstallBanner');
             if (!banner) return;
-            if (!localStorage.getItem('ahd_hide_install_banner')) {
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            if (!isStandalone && !localStorage.getItem('ahd_hide_install_banner')) {
                 banner.classList.remove('d-none');
             }
             dismissBtn?.addEventListener('click', () => {
                 localStorage.setItem('ahd_hide_install_banner', '1');
                 banner.classList.add('d-none');
+            });
+
+            document.getElementById('pwaEnablePushBtn')?.addEventListener('click', async () => {
+                const fb = document.getElementById('pwaPushFeedback');
+                if (!window.ArklePWA) return;
+                const res = await window.ArklePWA.subscribeWebPush();
+                if (fb) {
+                    fb.classList.remove('d-none');
+                    fb.textContent = res.message;
+                }
+            });
+
+            document.getElementById('pwaMarkAllReadBtn')?.addEventListener('click', async () => {
+                await fetch(appUrl('/pwa/notifications/read'), {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' }
+                });
+                window.ArklePWA?.loadNotifications();
             });
         })();
     </script>

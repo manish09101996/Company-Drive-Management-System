@@ -1675,6 +1675,7 @@
 
             function processFile(index) {
                 if (index >= files.length) {
+                    window.arkleActiveUploads = Math.max(0, (window.arkleActiveUploads || 1) - 1);
                     statusText.innerText = 'All file(s) uploaded successfully! Reloading...';
                     progressBar.style.width = '100%';
                     setTimeout(() => window.location.reload(), 1000);
@@ -1734,12 +1735,14 @@
                                 errorMsg = `Server error HTTP ${xhr.status}`;
                             }
                             alert(errorMsg);
+                            window.arkleActiveUploads = Math.max(0, (window.arkleActiveUploads || 1) - 1);
                             submitBtn.disabled = false;
                         }
                     };
 
                     xhr.onerror = function() {
                         alert('Network connection interrupted during upload. Please retry.');
+                        window.arkleActiveUploads = Math.max(0, (window.arkleActiveUploads || 1) - 1);
                         submitBtn.disabled = false;
                     };
 
@@ -1749,6 +1752,7 @@
                 uploadChunk();
             }
 
+            window.arkleActiveUploads = (window.arkleActiveUploads || 0) + 1;
             processFile(0);
         });
     }

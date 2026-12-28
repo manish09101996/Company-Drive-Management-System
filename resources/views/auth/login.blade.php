@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Sign In - {{ config('app.name', 'Company Drive') }}</title>
+    @include('partials.pwa_head')
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
@@ -114,25 +115,25 @@
                 </button>
             </form>
 
-            <!-- Native Mobile App Install Option -->
-            <div class="mt-4 p-3 rounded-3 border bg-light text-center">
+            <!-- Mobile App Install Options (Hidden automatically inside installed PWA) -->
+            <div class="mt-4 p-3 rounded-3 border bg-light text-center pwa-hide-in-standalone">
                 <div class="fw-semibold small text-dark mb-1">
                     <i class="bi bi-phone-fill text-primary me-1"></i> Install Mobile App
                 </div>
                 <div class="text-muted mb-2" style="font-size: 0.72rem;">
-                    Use Arkle Homes Drive on Android &amp; iPhone with Face ID / Fingerprint
+                    Android APK &amp; iPhone / iPad App — no App Store required
                 </div>
                 <div class="d-flex justify-content-center gap-2 flex-wrap">
-                    <a href="{{ route('mobile.download.android') }}" class="btn btn-sm btn-outline-success fw-semibold px-3">
+                    <a href="{{ route('mobile.download.android') }}" class="btn btn-sm btn-outline-success fw-semibold px-3" id="loginAndroidBtn">
                         <i class="bi bi-android2 me-1"></i> Android APK
                     </a>
-                    <a href="{{ route('mobile.download') }}#iosCard" class="btn btn-sm btn-outline-dark fw-semibold px-3">
-                        <i class="bi bi-apple me-1"></i> iPhone (iOS)
-                    </a>
+                    <button type="button" class="btn btn-sm btn-dark fw-semibold px-3" data-bs-toggle="modal" data-bs-target="#iphoneInstallModal" id="loginIphoneBtn">
+                        <i class="bi bi-apple me-1"></i> Install on iPhone
+                    </button>
                 </div>
                 <div class="mt-2">
                     <a href="{{ route('mobile.download') }}" class="small text-primary text-decoration-none fw-semibold" style="font-size: 0.74rem;">
-                        View install guide &rarr;
+                        View full install guide &rarr;
                     </a>
                 </div>
             </div>
@@ -143,7 +144,43 @@
         </div>
     </div>
 
+    <!-- iPhone / iPad PWA Installation Instructions Modal -->
+    <div class="modal fade" id="iphoneInstallModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-dark text-white rounded-top-4">
+                    <h6 class="modal-title fw-bold mb-0"><i class="bi bi-apple me-2"></i>Install on iPhone &amp; iPad</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="d-flex align-items-center gap-3 mb-3 p-2 rounded-3 bg-light border">
+                        <img src="/pwa/apple-touch-icon.png" alt="Arkle Homes Drive" width="48" height="48" class="rounded-3 shadow-sm">
+                        <div>
+                            <div class="fw-bold small text-dark">Arkle Homes Drive</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">No App Store &bull; No Apple Developer Fee &bull; Never Expires</div>
+                        </div>
+                    </div>
+                    <ol class="small text-dark ps-3 mb-3" style="line-height: 1.8;">
+                        <li>Open this website in <strong>Safari</strong> on your iPhone or iPad.</li>
+                        <li>Tap the <strong>Share</strong> button (<i class="bi bi-box-arrow-up text-primary"></i>) at the bottom of Safari.</li>
+                        <li>Scroll down and tap <strong>Add to Home Screen</strong> (<i class="bi bi-plus-square text-primary"></i>).</li>
+                        <li>Tap <strong>Add</strong> in the top-right corner.</li>
+                        <li>Open <strong>Arkle Drive</strong> from your Home Screen — it runs full-screen like a native app!</li>
+                    </ol>
+                    <div class="alert alert-info py-2 px-3 small mb-0">
+                        <i class="bi bi-bell-fill me-1"></i> After opening from your Home Screen on <strong>iOS 16.4+</strong>, you can also enable Push Notifications inside the app.
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <a href="{{ route('mobile.download') }}" class="btn btn-sm btn-outline-primary">Full Guide</a>
+                    <button type="button" class="btn btn-sm btn-primary px-4" data-bs-dismiss="modal">Got it</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/pwa/pwa.js"></script>
 </body>
 </html>

@@ -1,0 +1,199 @@
+/* Arkle Homes Drive — iPhone, iPad & Mobile PWA Enhancements */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --pwa-bottom-nav-h: 64px;
+}
+
+html, body {
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: auto;
+}
+
+/* Safe area handling for notch & Dynamic Island */
+.topbar {
+  padding-top: calc(var(--safe-top) * 0.9);
+  height: calc(var(--topbar-height, 64px) + var(--safe-top));
+  padding-left: calc(1rem + var(--safe-left));
+  padding-right: calc(1rem + var(--safe-right));
+}
+
+.sidebar {
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+}
+
+/* Prevent iOS Safari auto-zoom on form focus */
+@media (max-width: 991.98px) {
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="url"],
+  input[type="datetime-local"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .main-wrapper {
+    min-height: 100dvh;
+    padding-bottom: calc(var(--pwa-bottom-nav-h) + var(--safe-bottom));
+  }
+
+  .content-area {
+    padding: 1rem calc(0.875rem + var(--safe-right)) 1.25rem calc(0.875rem + var(--safe-left));
+  }
+
+  .table-responsive {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Mobile App-Like Bottom Navigation Bar */
+.pwa-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--pwa-bottom-nav-h) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid #e2e8f0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  z-index: 1035;
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+}
+
+@media (min-width: 992px) {
+  .pwa-bottom-nav {
+    display: none !important;
+  }
+}
+
+.pwa-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-decoration: none;
+  color: #64748b;
+  font-size: 0.68rem;
+  font-weight: 600;
+  border: 0;
+  background: transparent;
+  padding: 6px 2px;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pwa-nav-item i {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.pwa-nav-item.active,
+.pwa-nav-item:active {
+  color: #2563eb;
+}
+
+.pwa-nav-badge {
+  position: absolute;
+  top: 6px;
+  right: calc(50% - 14px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #dc2626;
+  border: 1.5px solid #fff;
+}
+
+/* Hide install prompts automatically when running inside installed PWA standalone mode */
+html.is-pwa-standalone .pwa-hide-in-standalone {
+  display: none !important;
+}
+
+/* Smooth page entrance without blocking render */
+.content-area {
+  animation: pwaFadeIn 0.18s ease-out;
+}
+@keyframes pwaFadeIn {
+  from { opacity: 0.92; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Offline / Reconnected Banner */
+#pwaNetworkBanner {
+  position: fixed;
+  top: calc(8px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 92vw;
+  white-space: nowrap;
+}
+
+/* Update Available Banner */
+#pwaUpdateBanner {
+  position: fixed;
+  bottom: calc(var(--pwa-bottom-nav-h) + var(--safe-bottom) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1095;
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 10px 14px;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  max-width: 92vw;
+}
+
+@media (min-width: 992px) {
+  #pwaUpdateBanner {
+    bottom: 20px;
+    right: 20px;
+    left: auto;
+    transform: none;
+  }
+}
+
+/* Pull-to-refresh indicator */
+#pwaPullIndicator {
+  position: fixed;
+  top: calc(var(--safe-top) + 8px);
+  left: 50%;
+  transform: translate(-50%, -60px);
+  background: #0f172a;
+  color: #fff;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  z-index: 1085;
+  transition: transform 0.18s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+#pwaPullIndicator.visible {
+  transform: translate(-50%, 0);
+}

@@ -13,6 +13,7 @@ use App\Http\Controllers\Files\RecycleBinController;
 use App\Http\Controllers\Files\ShareController;
 use App\Http\Controllers\Imports\TakeoutImportController;
 use App\Http\Controllers\MobileAppDownloadController;
+use App\Http\Controllers\PwaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -583,7 +584,15 @@ Route::get('/reset-drive', function (\Illuminate\Http\Request $request) {
 
 /*
 |--------------------------------------------------------------------------
-| Native Mobile App Install / Download Routes (Android APK & iOS Ad Hoc)
+| Progressive Web App (PWA) Public Shell Routes
+|--------------------------------------------------------------------------
+*/
+Route::get('/offline', [PwaController::class, 'offline'])->name('pwa.offline');
+Route::get('/pwa/version', [PwaController::class, 'version'])->name('pwa.version');
+
+/*
+|--------------------------------------------------------------------------
+| Native Mobile App Install / Download Routes (Android APK & iPhone PWA)
 |--------------------------------------------------------------------------
 */
 Route::get('/download-app', [MobileAppDownloadController::class, 'index'])->name('mobile.download');
@@ -615,8 +624,18 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // PWA Web Push, Notifications, Announcements & Biometric Passkeys
+    Route::post('/pwa/push/subscribe', [PwaController::class, 'subscribePush'])->name('pwa.push.subscribe');
+    Route::post('/pwa/push/unsubscribe', [PwaController::class, 'unsubscribePush'])->name('pwa.push.unsubscribe');
+    Route::get('/pwa/notifications', [PwaController::class, 'notifications'])->name('pwa.notifications');
+    Route::post('/pwa/notifications/read', [PwaController::class, 'markNotificationsRead'])->name('pwa.notifications.read');
+    Route::post('/pwa/admin/announce', [PwaController::class, 'announce'])->name('pwa.admin.announce');
+    Route::post('/pwa/passkey/options', [PwaController::class, 'passkeyOptions'])->name('pwa.passkey.options');
+    Route::post('/pwa/passkey/register', [PwaController::class, 'registerPasskey'])->name('pwa.passkey.register');
+    Route::delete('/pwa/passkey/{credential}', [PwaController::class, 'deletePasskey'])->name('pwa.passkey.delete');
 
     Route::get('/profile', [AuthController::class, 'showProfile'])->name('profile');
     Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
