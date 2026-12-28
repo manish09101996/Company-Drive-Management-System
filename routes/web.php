@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Files\FileController;
 use App\Http\Controllers\Files\FolderController;
+use App\Http\Controllers\Files\PublicShareController;
 use App\Http\Controllers\Files\RecycleBinController;
 use App\Http\Controllers\Files\ShareController;
 use App\Http\Controllers\Imports\TakeoutImportController;
@@ -581,6 +582,20 @@ Route::get('/reset-drive', function (\Illuminate\Http\Request $request) {
 
 /*
 |--------------------------------------------------------------------------
+| Public File Sharing Routes (No Authentication Required)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['public.share'])->prefix('s')->name('public.share.')->group(function () {
+    Route::get('/{token}', [PublicShareController::class, 'show'])->name('show');
+    Route::post('/{token}/unlock', [PublicShareController::class, 'unlock'])
+        ->middleware('throttle:10,1')
+        ->name('unlock');
+    Route::get('/{token}/stream', [PublicShareController::class, 'stream'])->name('stream');
+    Route::get('/{token}/download', [PublicShareController::class, 'download'])->name('download');
+});
+
+/*
+|--------------------------------------------------------------------------
 | Authentication Routes
 |--------------------------------------------------------------------------
 */
@@ -646,6 +661,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/share/permissions', [ShareController::class, 'getPermissions'])->name('share.permissions');
     Route::post('/share/permissions', [ShareController::class, 'updatePermission'])->name('share.update');
     Route::delete('/share/permissions', [ShareController::class, 'revokePermission'])->name('share.revoke');
+
+    // Public file share link management
+    Route::get('/files/{file}/share-link', [ShareController::class, 'getShareLink'])->name('share.link.get');
+    Route::post('/files/{file}/share-link', [ShareController::class, 'updateShareLink'])->name('share.link.update');
+    Route::post('/files/{file}/share-link/regenerate', [ShareController::class, 'regenerateShareLink'])->name('share.link.regenerate');
+    Route::post('/files/{file}/share-link/disable', [ShareController::class, 'disableShareLink'])->name('share.link.disable');
 
     // Recycle bin
     Route::get('/recycle-bin', [RecycleBinController::class, 'index'])->name('recycle-bin.index');

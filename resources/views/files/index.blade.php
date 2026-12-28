@@ -256,27 +256,50 @@
 
                         {{-- First 3-4 files directly visible --}}
                         @foreach($visibleFiles as $file)
+                        @php
+                            $isSharedPublic = $file->hasActivePublicShare();
+                            $shareUrl = $isSharedPublic ? $file->shareLink->public_url : '';
+                        @endphp
                         <div class="folder-file-row d-flex align-items-center justify-content-between p-1 px-2 rounded mb-1">
                             <div class="d-flex align-items-center gap-2 text-truncate me-2">
                                 <i class="bi {{ $file->icon_class }} fs-5 flex-shrink-0"></i>
                                 <div class="text-truncate">
                                     <a href="javascript:void(0)" 
-                                       onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }})" 
+                                       onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ auth()->user()->can('share', $file) ? 'true' : 'false' }}, '{{ $shareUrl }}')" 
                                        class="text-dark fw-semibold small text-decoration-none text-truncate d-inline-block" 
-                                       style="max-width: 210px;" 
+                                       style="max-width: 185px;" 
                                        title="View / Preview: {{ $file->name }}">
                                         {{ $file->name }}
                                     </a>
+                                    @if($isSharedPublic)
+                                        <i class="bi bi-globe2 text-success ms-1" style="font-size: 0.72rem;" title="Public link enabled"></i>
+                                    @endif
                                 </div>
                             </div>
                             <div class="d-flex align-items-center gap-1 flex-shrink-0">
                                 <span class="text-muted font-monospace me-1" style="font-size: 0.72rem;">{{ $file->formatted_size }}</span>
                                 <a href="javascript:void(0)" 
-                                   onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }})" 
+                                   onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ auth()->user()->can('share', $file) ? 'true' : 'false' }}, '{{ $shareUrl }}')" 
                                    class="btn btn-sm btn-link text-primary p-0 px-1" 
                                    title="View / Preview">
                                     <i class="bi bi-eye"></i>
                                 </a>
+                                @if($isSharedPublic)
+                                <button type="button"
+                                        class="btn btn-sm btn-link text-success p-0 px-1"
+                                        onclick="copyShareUrl('{{ $shareUrl }}', this)"
+                                        title="Copy Public Link">
+                                    <i class="bi bi-link-45deg"></i>
+                                </button>
+                                @endif
+                                @can('share', $file)
+                                <button type="button"
+                                        class="btn btn-sm btn-link text-success p-0 px-1"
+                                        onclick="openShareModal('file', {{ $file->id }}, '{{ addslashes($file->name) }}')"
+                                        title="Share File">
+                                    <i class="bi bi-share"></i>
+                                </button>
+                                @endcan
                                 <a href="{{ route('files.download', $file->id) }}" 
                                    class="btn btn-sm btn-link text-secondary p-0 px-1" 
                                    title="Download File">
@@ -290,27 +313,50 @@
                         @if($remainingFiles->count() > 0)
                         <div class="collapse" id="collapseFolder-{{ $folder->id }}">
                             @foreach($remainingFiles as $file)
+                            @php
+                                $isSharedPublic = $file->hasActivePublicShare();
+                                $shareUrl = $isSharedPublic ? $file->shareLink->public_url : '';
+                            @endphp
                             <div class="folder-file-row d-flex align-items-center justify-content-between p-1 px-2 rounded mb-1">
                                 <div class="d-flex align-items-center gap-2 text-truncate me-2">
                                     <i class="bi {{ $file->icon_class }} fs-5 flex-shrink-0"></i>
                                     <div class="text-truncate">
                                         <a href="javascript:void(0)" 
-                                           onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }})" 
+                                           onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ auth()->user()->can('share', $file) ? 'true' : 'false' }}, '{{ $shareUrl }}')" 
                                            class="text-dark fw-semibold small text-decoration-none text-truncate d-inline-block" 
-                                           style="max-width: 210px;" 
+                                           style="max-width: 185px;" 
                                            title="View / Preview: {{ $file->name }}">
                                             {{ $file->name }}
                                         </a>
+                                        @if($isSharedPublic)
+                                            <i class="bi bi-globe2 text-success ms-1" style="font-size: 0.72rem;" title="Public link enabled"></i>
+                                        @endif
                                     </div>
                                 </div>
                                 <div class="d-flex align-items-center gap-1 flex-shrink-0">
                                     <span class="text-muted font-monospace me-1" style="font-size: 0.72rem;">{{ $file->formatted_size }}</span>
                                     <a href="javascript:void(0)" 
-                                       onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }})" 
+                                       onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ auth()->user()->can('share', $file) ? 'true' : 'false' }}, '{{ $shareUrl }}')" 
                                        class="btn btn-sm btn-link text-primary p-0 px-1" 
                                        title="View / Preview">
                                         <i class="bi bi-eye"></i>
                                     </a>
+                                    @if($isSharedPublic)
+                                    <button type="button"
+                                            class="btn btn-sm btn-link text-success p-0 px-1"
+                                            onclick="copyShareUrl('{{ $shareUrl }}', this)"
+                                            title="Copy Public Link">
+                                        <i class="bi bi-link-45deg"></i>
+                                    </button>
+                                    @endif
+                                    @can('share', $file)
+                                    <button type="button"
+                                            class="btn btn-sm btn-link text-success p-0 px-1"
+                                            onclick="openShareModal('file', {{ $file->id }}, '{{ addslashes($file->name) }}')"
+                                            title="Share File">
+                                        <i class="bi bi-share"></i>
+                                    </button>
+                                    @endcan
                                     <a href="{{ route('files.download', $file->id) }}" 
                                        class="btn btn-sm btn-link text-secondary p-0 px-1" 
                                        title="Download File">
@@ -449,7 +495,14 @@
                 </thead>
                 <tbody>
                     @foreach($files as $file)
-                    <tr>
+                    @php
+                        $shareLink = $file->shareLink;
+                        $isSharedPublic = $file->hasActivePublicShare();
+                        $isShareExpired = $shareLink && $shareLink->access_type === 'public' && $shareLink->is_enabled && $shareLink->isExpired();
+                        $shareUrl = $isSharedPublic ? $shareLink->public_url : '';
+                        $canShareFile = auth()->user()->can('share', $file);
+                    @endphp
+                    <tr id="file-row-{{ $file->id }}">
                         <td class="text-center">
                             <i class="bi {{ $file->icon_class }} fs-4"></i>
                         </td>
@@ -457,11 +510,25 @@
                             <div class="d-flex align-items-center gap-2">
                                 <div>
                                     <div class="fw-semibold text-dark text-truncate" style="max-width: 280px;" title="{{ $file->name }}">
-                                        <a href="javascript:void(0)" onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }})" class="text-decoration-none text-dark" title="Click to View: {{ $file->name }}">
+                                        <a href="javascript:void(0)" onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ $canShareFile ? 'true' : 'false' }}, '{{ $shareUrl }}')" class="text-decoration-none text-dark" title="Click to View: {{ $file->name }}">
                                             {{ $file->name }}
                                         </a>
                                         @if($file->extension === 'zip' || str_ends_with(strtolower($file->name), '.zip'))
                                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1" style="font-size: 0.65rem;">ZIP Archive</span>
+                                        @endif
+                                        @if($isSharedPublic)
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle ms-1 share-status-badge" data-file-id="{{ $file->id }}" style="font-size: 0.65rem;" title="Anyone with the link can preview">
+                                                <i class="bi bi-globe2 me-1"></i>Public
+                                                @if($shareLink->hasPassword())
+                                                    <i class="bi bi-lock-fill ms-1" title="Password protected"></i>
+                                                @endif
+                                            </span>
+                                        @elseif($isShareExpired)
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle ms-1 share-status-badge" data-file-id="{{ $file->id }}" style="font-size: 0.65rem;" title="Public link has expired">
+                                                <i class="bi bi-clock-history me-1"></i>Link Expired
+                                            </span>
+                                        @else
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle ms-1 share-status-badge d-none" data-file-id="{{ $file->id }}" style="font-size: 0.65rem;"></span>
                                         @endif
                                     </div>
                                     <div class="d-flex align-items-center gap-2 text-muted" style="font-size: 0.72rem;">
@@ -484,9 +551,22 @@
                         </td>
                         <td class="text-end">
                             <div class="btn-group btn-group-sm">
-                                <button type="button" class="btn btn-light border text-primary" onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }})" title="View / Preview File">
+                                <button type="button" class="btn btn-light border text-primary" onclick="openPreviewModal('{{ addslashes($file->name) }}', '{{ route('files.preview', $file->id) }}', '{{ $file->effective_mime_type }}', '{{ route('files.download', $file->id) }}', {{ (int)$file->size_bytes }}, '{{ $file->formatted_size }}', {{ $file->id }}, {{ $canShareFile ? 'true' : 'false' }}, '{{ $shareUrl }}')" title="View / Preview File">
                                     <i class="bi bi-eye"></i>
                                 </button>
+                                @if($canShareFile)
+                                <button type="button" class="btn btn-light border text-success" onclick="openShareModal('file', {{ $file->id }}, '{{ addslashes($file->name) }}')" title="Share File">
+                                    <i class="bi bi-share"></i>
+                                </button>
+                                <button type="button"
+                                        class="btn btn-light border {{ $isSharedPublic ? 'text-success' : 'text-secondary' }} copy-link-btn"
+                                        data-file-id="{{ $file->id }}"
+                                        data-share-url="{{ $shareUrl }}"
+                                        onclick="handleCopyLinkClick(this, {{ $file->id }}, '{{ addslashes($file->name) }}')"
+                                        title="{{ $isSharedPublic ? 'Copy Public Link' : 'Copy Link (Enable sharing first)' }}">
+                                    <i class="bi bi-link-45deg"></i>
+                                </button>
+                                @endif
                                 <a href="{{ route('files.download', $file->id) }}" class="btn btn-light border" title="Download File">
                                     <i class="bi bi-download"></i>
                                 </a>
@@ -505,6 +585,18 @@
                                             <i class="bi bi-box-arrow-up-right me-2 text-primary"></i>View in New Tab
                                         </a>
                                     </li>
+                                    @if($canShareFile)
+                                    <li>
+                                        <button type="button" class="dropdown-item" onclick="openShareModal('file', {{ $file->id }}, '{{ addslashes($file->name) }}')">
+                                            <i class="bi bi-share me-2 text-success"></i>Share File
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button type="button" class="dropdown-item" onclick="handleCopyLinkClick(document.querySelector('.copy-link-btn[data-file-id=\'{{ $file->id }}\']'), {{ $file->id }}, '{{ addslashes($file->name) }}')">
+                                            <i class="bi bi-link-45deg me-2 text-success"></i>Copy Link
+                                        </button>
+                                    </li>
+                                    @endif
                                     <li><hr class="dropdown-divider"></li>
                                     @if($file->extension === 'zip' || str_ends_with(strtolower($file->name), '.zip'))
                                     <li>
@@ -534,7 +626,7 @@
                                     </li>
                                     <li>
                                         <button class="dropdown-item" onclick="openShareModal('file', {{ $file->id }}, '{{ addslashes($file->name) }}')">
-                                            <i class="bi bi-share me-2 text-success"></i>Share & Permissions
+                                            <i class="bi bi-shield-check me-2 text-success"></i>Manage Permissions
                                         </button>
                                     </li>
                                     <li><hr class="dropdown-divider"></li>
@@ -747,6 +839,101 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+                <!-- Public Link Sharing Section (Files Only) -->
+                <div id="publicShareSection" class="card border mb-3 d-none">
+                    <div class="card-header bg-light py-2 px-3 d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold small"><i class="bi bi-link-45deg text-primary me-1 fs-6"></i>Public Link Sharing</span>
+                        <span id="publicShareStatusBadge" class="badge bg-secondary-subtle text-secondary border small">Restricted</span>
+                    </div>
+                    <div class="card-body p-3">
+                        <div id="publicShareAlert" class="alert py-2 px-3 small d-none mb-3"></div>
+
+                        <!-- Access Level Options -->
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="d-flex align-items-start gap-2 p-2 border rounded cursor-pointer h-100" id="accessRestrictedCard" style="cursor: pointer;">
+                                    <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="shareAccessType" id="accessRestricted" value="restricted" checked onchange="onShareAccessTypeChange()">
+                                    <span>
+                                        <span class="d-block fw-semibold small"><i class="bi bi-lock-fill text-secondary me-1"></i>Restricted</span>
+                                        <span class="d-block text-muted" style="font-size: 0.72rem;">Only authorized users can access this file.</span>
+                                    </span>
+                                </label>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="d-flex align-items-start gap-2 p-2 border rounded cursor-pointer h-100" id="accessPublicCard" style="cursor: pointer;">
+                                    <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="shareAccessType" id="accessPublic" value="public" onchange="onShareAccessTypeChange()">
+                                    <span>
+                                        <span class="d-block fw-semibold small"><i class="bi bi-globe2 text-success me-1"></i>Anyone with the link</span>
+                                        <span class="d-block text-muted" style="font-size: 0.72rem;">Anyone can preview without logging in.</span>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Public Link URL & Copy Row -->
+                        <div id="publicShareLinkBox" class="d-none">
+                            <label class="form-label small fw-semibold mb-1">Shareable Link</label>
+                            <div class="input-group input-group-sm mb-3">
+                                <input type="text" id="publicShareUrlInput" class="form-control font-monospace bg-light" readonly placeholder="Click Save Settings to generate link">
+                                <button type="button" class="btn btn-primary" id="modalCopyLinkBtn" onclick="copyShareUrl(document.getElementById('publicShareUrlInput').value, this)">
+                                    <i class="bi bi-clipboard me-1"></i>Copy Link
+                                </button>
+                                <a href="#" id="modalOpenPublicBtn" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary d-none" title="Open Public Preview">
+                                    <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
+                            </div>
+
+                            <!-- Download Permission, Expiry, Password -->
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold mb-1"><i class="bi bi-clock me-1 text-warning"></i>Link Expiry (Optional)</label>
+                                    <input type="datetime-local" id="shareExpiresAt" class="form-control form-control-sm">
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-1" style="font-size: 0.68rem;" onclick="setExpiryPreset(1)">+1h</button>
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-1" style="font-size: 0.68rem;" onclick="setExpiryPreset(24)">+1d</button>
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-1" style="font-size: 0.68rem;" onclick="setExpiryPreset(168)">+7d</button>
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-1" style="font-size: 0.68rem;" onclick="setExpiryPreset(720)">+30d</button>
+                                        <button type="button" class="btn btn-outline-danger py-0 px-1" style="font-size: 0.68rem;" onclick="clearExpiryPreset()">Clear</button>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold mb-1">
+                                        <i class="bi bi-shield-lock me-1 text-info"></i>Password Protection (Optional)
+                                        <span id="sharePasswordSetBadge" class="badge bg-info-subtle text-info border ms-1 d-none" style="font-size: 0.65rem;">Set</span>
+                                    </label>
+                                    <input type="password" id="sharePasswordInput" class="form-control form-control-sm" placeholder="Min 4 chars (leave blank to keep)" autocomplete="new-password">
+                                    <div class="form-check mt-1 d-none" id="removePasswordWrap">
+                                        <input class="form-check-input" type="checkbox" id="shareRemovePassword">
+                                        <label class="form-check-label small text-danger" for="shareRemovePassword">Remove existing password</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 p-2 rounded bg-light border">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="shareAllowDownload" checked>
+                                    <label class="form-check-label small fw-semibold" for="shareAllowDownload">Allow viewers to download this file</label>
+                                </div>
+                                <span id="shareStatsText" class="text-muted small d-none"></span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-sm btn-success" id="saveShareSettingsBtn" onclick="savePublicShareSettings()">
+                                    <i class="bi bi-check2-circle me-1"></i>Save Sharing Settings
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="regenerateShareBtn" onclick="regeneratePublicShareLink()">
+                                    <i class="bi bi-arrow-repeat me-1"></i>Regenerate Link
+                                </button>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger d-none" id="disableShareBtn" onclick="disablePublicShareLink()">
+                                <i class="bi bi-slash-circle me-1"></i>Disable Public Sharing
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Add User Permission Form -->
                 <div class="card p-3 bg-light mb-3">
                     <h6 class="fw-semibold small mb-2">Grant User Permission</h6>
@@ -833,6 +1020,12 @@
                     <h6 class="modal-title fw-bold text-truncate mb-0" id="previewModalTitle">Document Preview</h6>
                 </div>
                 <div class="d-flex align-items-center gap-2">
+                    <button type="button" id="previewModalCopyLink" class="btn btn-sm btn-outline-success d-none" title="Copy public share link">
+                        <i class="bi bi-link-45deg me-1"></i> Copy Link
+                    </button>
+                    <button type="button" id="previewModalShare" class="btn btn-sm btn-success d-none" title="Share file">
+                        <i class="bi bi-share me-1"></i> Share
+                    </button>
                     <a id="previewModalNewTab" href="#" target="_blank" class="btn btn-sm btn-outline-primary" title="Open in new window / full tab">
                         <i class="bi bi-box-arrow-up-right me-1"></i> Full View
                     </a>
@@ -880,6 +1073,18 @@
         </div>
     </div>
 </div>
+<!-- Toast Notification for Copy Link -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1090;">
+    <div id="shareToast" class="toast align-items-center text-bg-dark border-0 shadow" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body d-flex align-items-center gap-2">
+                <i class="bi bi-check-circle-fill text-success"></i>
+                <span id="shareToastText">Link copied to clipboard!</span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
 @endsection
 
 @section('scripts')
@@ -907,8 +1112,310 @@
         currentShareType = type;
         currentShareId = id;
         document.getElementById('shareItemName').innerText = name;
+        const publicSection = document.getElementById('publicShareSection');
+        if (type === 'file') {
+            publicSection.classList.remove('d-none');
+            loadPublicShareLink();
+        } else {
+            publicSection.classList.add('d-none');
+        }
         loadPermissions();
         new bootstrap.Modal(document.getElementById('shareModal')).show();
+    }
+
+    function showShareToast(message) {
+        const toastEl = document.getElementById('shareToast');
+        const toastText = document.getElementById('shareToastText');
+        if (!toastEl || !toastText) return;
+        toastText.innerText = message;
+        bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 2800 }).show();
+    }
+
+    function copyShareUrl(url, btn = null) {
+        if (!url) {
+            showShareToast('Enable "Anyone with the link" first to generate a shareable link.');
+            return;
+        }
+        const onSuccess = () => {
+            showShareToast('Share link copied to clipboard!');
+            if (btn) {
+                const origHtml = btn.innerHTML;
+                btn.innerHTML = btn.tagName === 'BUTTON' && btn.innerText.trim() !== ''
+                    ? '<i class="bi bi-check2 me-1"></i>Copied!'
+                    : '<i class="bi bi-check2 text-success"></i>';
+                setTimeout(() => { btn.innerHTML = origHtml; }, 1600);
+            }
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(url).then(onSuccess).catch(() => fallbackCopyText(url, onSuccess));
+        } else {
+            fallbackCopyText(url, onSuccess);
+        }
+    }
+
+    function fallbackCopyText(text, onSuccess) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+            document.execCommand('copy');
+            onSuccess();
+        } catch (err) {
+            prompt('Copy this share link:', text);
+        }
+        document.body.removeChild(ta);
+    }
+
+    function handleCopyLinkClick(btn, fileId, fileName) {
+        const shareUrl = btn ? btn.getAttribute('data-share-url') : '';
+        if (shareUrl) {
+            copyShareUrl(shareUrl, btn);
+        } else {
+            openShareModal('file', fileId, fileName);
+            setShareAlert('info', 'This file is currently Restricted. Switch to "Anyone with the link" and click Save to create a public link.');
+        }
+    }
+
+    function setShareAlert(type, message) {
+        const alertEl = document.getElementById('publicShareAlert');
+        if (!alertEl) return;
+        if (!message) {
+            alertEl.className = 'alert py-2 px-3 small d-none mb-3';
+            alertEl.innerText = '';
+            return;
+        }
+        alertEl.className = `alert alert-${type} py-2 px-3 small mb-3`;
+        alertEl.innerText = message;
+    }
+
+    function onShareAccessTypeChange() {
+        const isPublic = document.getElementById('accessPublic').checked;
+        const linkBox = document.getElementById('publicShareLinkBox');
+        const restrictedCard = document.getElementById('accessRestrictedCard');
+        const publicCard = document.getElementById('accessPublicCard');
+
+        if (isPublic) {
+            linkBox.classList.remove('d-none');
+            publicCard.classList.add('border-success', 'bg-success-subtle');
+            restrictedCard.classList.remove('border-secondary', 'bg-light');
+        } else {
+            linkBox.classList.add('d-none');
+            restrictedCard.classList.add('border-secondary', 'bg-light');
+            publicCard.classList.remove('border-success', 'bg-success-subtle');
+        }
+    }
+
+    function renderPublicShareState(link) {
+        const isPublic = link.access_type === 'public' && link.is_enabled;
+        document.getElementById('accessPublic').checked = isPublic;
+        document.getElementById('accessRestricted').checked = !isPublic;
+        onShareAccessTypeChange();
+
+        const statusBadge = document.getElementById('publicShareStatusBadge');
+        if (link.is_publicly_active) {
+            statusBadge.className = 'badge bg-success-subtle text-success border border-success-subtle small';
+            statusBadge.innerHTML = '<i class="bi bi-globe2 me-1"></i>Anyone with the link' + (link.has_password ? ' &bull; <i class="bi bi-lock-fill"></i>' : '');
+        } else if (isPublic && link.is_expired) {
+            statusBadge.className = 'badge bg-warning-subtle text-warning border border-warning-subtle small';
+            statusBadge.innerHTML = '<i class="bi bi-clock-history me-1"></i>Link Expired';
+        } else {
+            statusBadge.className = 'badge bg-secondary-subtle text-secondary border small';
+            statusBadge.innerHTML = '<i class="bi bi-lock-fill me-1"></i>Restricted';
+        }
+
+        const urlInput = document.getElementById('publicShareUrlInput');
+        const openBtn = document.getElementById('modalOpenPublicBtn');
+        const copyBtn = document.getElementById('modalCopyLinkBtn');
+        urlInput.value = link.public_url || '';
+        copyBtn.disabled = !link.public_url;
+        if (link.is_publicly_active && link.public_url) {
+            openBtn.href = link.public_url;
+            openBtn.classList.remove('d-none');
+        } else {
+            openBtn.classList.add('d-none');
+        }
+
+        document.getElementById('shareAllowDownload').checked = link.allow_download !== false;
+        document.getElementById('shareExpiresAt').value = link.expires_at_input || '';
+        document.getElementById('sharePasswordInput').value = '';
+        document.getElementById('shareRemovePassword').checked = false;
+
+        const pwBadge = document.getElementById('sharePasswordSetBadge');
+        const removePwWrap = document.getElementById('removePasswordWrap');
+        if (link.has_password) {
+            pwBadge.classList.remove('d-none');
+            removePwWrap.classList.remove('d-none');
+        } else {
+            pwBadge.classList.add('d-none');
+            removePwWrap.classList.add('d-none');
+        }
+
+        const regenBtn = document.getElementById('regenerateShareBtn');
+        const disableBtn = document.getElementById('disableShareBtn');
+        if (link.token) {
+            regenBtn.classList.remove('d-none');
+        } else {
+            regenBtn.classList.add('d-none');
+        }
+        if (isPublic) {
+            disableBtn.classList.remove('d-none');
+        } else {
+            disableBtn.classList.add('d-none');
+        }
+
+        const statsEl = document.getElementById('shareStatsText');
+        if (link.token && (link.view_count > 0 || link.download_count > 0)) {
+            statsEl.classList.remove('d-none');
+            statsEl.innerText = `${link.view_count} view${link.view_count === 1 ? '' : 's'} • ${link.download_count} download${link.download_count === 1 ? '' : 's'}`;
+        } else {
+            statsEl.classList.add('d-none');
+        }
+
+        // Sync table row badge & copy-link button dynamically
+        syncFileRowShareUi(currentShareId, link);
+    }
+
+    function syncFileRowShareUi(fileId, link) {
+        const badge = document.querySelector(`.share-status-badge[data-file-id="${fileId}"]`);
+        const copyBtn = document.querySelector(`.copy-link-btn[data-file-id="${fileId}"]`);
+        if (badge) {
+            if (link.is_publicly_active) {
+                badge.className = 'badge bg-success-subtle text-success border border-success-subtle ms-1 share-status-badge';
+                badge.innerHTML = '<i class="bi bi-globe2 me-1"></i>Public' + (link.has_password ? ' <i class="bi bi-lock-fill ms-1" title="Password protected"></i>' : '');
+            } else if (link.access_type === 'public' && link.is_enabled && link.is_expired) {
+                badge.className = 'badge bg-warning-subtle text-warning border border-warning-subtle ms-1 share-status-badge';
+                badge.innerHTML = '<i class="bi bi-clock-history me-1"></i>Link Expired';
+            } else {
+                badge.className = 'badge bg-success-subtle text-success border border-success-subtle ms-1 share-status-badge d-none';
+                badge.innerHTML = '';
+            }
+        }
+        if (copyBtn) {
+            const activeUrl = link.is_publicly_active ? (link.public_url || '') : '';
+            copyBtn.setAttribute('data-share-url', activeUrl);
+            if (activeUrl) {
+                copyBtn.classList.remove('text-secondary');
+                copyBtn.classList.add('text-success');
+                copyBtn.title = 'Copy Public Link';
+            } else {
+                copyBtn.classList.remove('text-success');
+                copyBtn.classList.add('text-secondary');
+                copyBtn.title = 'Copy Link (Enable sharing first)';
+            }
+        }
+    }
+
+    function loadPublicShareLink() {
+        setShareAlert(null, '');
+        fetch(appUrl('/files/' + currentShareId + '/share-link'), {
+            headers: { 'Accept': 'application/json' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success && data.share_link) {
+                renderPublicShareState(data.share_link);
+            }
+        })
+        .catch(() => setShareAlert('danger', 'Failed to load sharing settings.'));
+    }
+
+    function savePublicShareSettings() {
+        const btn = document.getElementById('saveShareSettingsBtn');
+        const accessType = document.getElementById('accessPublic').checked ? 'public' : 'restricted';
+        const payload = {
+            access_type: accessType,
+            allow_download: document.getElementById('shareAllowDownload').checked,
+            expires_at: document.getElementById('shareExpiresAt').value || null,
+            password: document.getElementById('sharePasswordInput').value || null,
+            remove_password: document.getElementById('shareRemovePassword').checked
+        };
+
+        btn.disabled = true;
+        setShareAlert(null, '');
+
+        fetch(appUrl('/files/' + currentShareId + '/share-link'), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(async res => ({ status: res.status, data: await res.json() }))
+        .then(({ status, data }) => {
+            btn.disabled = false;
+            if (status >= 200 && status < 300 && data.success) {
+                renderPublicShareState(data.share_link);
+                setShareAlert('success', data.message);
+                showShareToast(accessType === 'public' ? 'Public link enabled!' : 'File set to Restricted.');
+            } else {
+                const firstErr = data.errors ? Object.values(data.errors).flat()[0] : null;
+                setShareAlert('danger', firstErr || data.message || 'Could not update sharing settings.');
+            }
+        })
+        .catch(() => {
+            btn.disabled = false;
+            setShareAlert('danger', 'Network error while saving sharing settings.');
+        });
+    }
+
+    function regeneratePublicShareLink() {
+        if (!confirm('Generate a new public link? The old link will stop working immediately.')) return;
+
+        fetch(appUrl('/files/' + currentShareId + '/share-link/regenerate'), {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                renderPublicShareState(data.share_link);
+                setShareAlert('success', data.message);
+                showShareToast('New link generated!');
+            } else {
+                setShareAlert('danger', data.message || 'Could not regenerate link.');
+            }
+        });
+    }
+
+    function disablePublicShareLink() {
+        if (!confirm('Disable public sharing? Anyone using the existing link will immediately lose access.')) return;
+
+        fetch(appUrl('/files/' + currentShareId + '/share-link/disable'), {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                renderPublicShareState(data.share_link);
+                setShareAlert('warning', data.message);
+                showShareToast('Public sharing disabled.');
+            } else {
+                setShareAlert('danger', data.message || 'Could not disable public sharing.');
+            }
+        });
+    }
+
+    function setExpiryPreset(hours) {
+        const dt = new Date(Date.now() + hours * 3600 * 1000);
+        const pad = n => String(n).padStart(2, '0');
+        document.getElementById('shareExpiresAt').value =
+            `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+    }
+
+    function clearExpiryPreset() {
+        document.getElementById('shareExpiresAt').value = '';
     }
 
     function loadPermissions() {
@@ -998,16 +1505,38 @@
     }
 
     // Open File Preview Modal
-    function openPreviewModal(filename, previewUrl, mimeType, downloadUrl = null, sizeBytes = null, formattedSize = null, fileId = null) {
+    function openPreviewModal(filename, previewUrl, mimeType, downloadUrl = null, sizeBytes = null, formattedSize = null, fileId = null, canShare = false, publicShareUrl = '') {
         document.getElementById('previewModalTitle').innerText = filename + (formattedSize ? ' (' + formattedSize + ')' : '');
         const newTabBtn = document.getElementById('previewModalNewTab');
         const downloadBtn = document.getElementById('previewModalDownload');
+        const shareBtn = document.getElementById('previewModalShare');
+        const copyLinkBtn = document.getElementById('previewModalCopyLink');
         if (newTabBtn) {
             newTabBtn.href = previewUrl;
         }
         if (downloadBtn) {
             downloadBtn.href = downloadUrl || previewUrl;
             downloadBtn.style.display = 'inline-flex';
+        }
+        if (shareBtn) {
+            if (canShare && fileId) {
+                shareBtn.classList.remove('d-none');
+                shareBtn.onclick = () => {
+                    const m = bootstrap.Modal.getInstance(document.getElementById('previewModal'));
+                    if (m) m.hide();
+                    openShareModal('file', fileId, filename);
+                };
+            } else {
+                shareBtn.classList.add('d-none');
+            }
+        }
+        if (copyLinkBtn) {
+            if (publicShareUrl) {
+                copyLinkBtn.classList.remove('d-none');
+                copyLinkBtn.onclick = () => copyShareUrl(publicShareUrl, copyLinkBtn);
+            } else {
+                copyLinkBtn.classList.add('d-none');
+            }
         }
 
         const body = document.getElementById('previewModalBody');

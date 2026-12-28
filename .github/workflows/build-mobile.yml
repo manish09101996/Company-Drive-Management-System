@@ -1,0 +1,100 @@
+name: Build Mobile Apps (Android APK & iOS IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Live HTTPS Laravel backend URL'
+        required: true
+        default: 'https://powderblue-cat-675708.hostingersite.com'
+      build_ios_unsigned:
+        description: 'Build iOS archive (requires Apple signing secrets for Ad Hoc IPA)'
+        type: boolean
+        default: true
+
+jobs:
+  android-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configure live HTTPS backend URL
+        run: |
+          echo "VITE_API_BASE_URL=${{ github.event.inputs.api_base_url }}" > .env
+          echo "VITE_APP_NAME=Arkle Homes Drive" >> .env
+
+      - name: Install dependencies & sync Capacitor Android
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          npx cap sync android
+
+      - name: Build Android APK (Debug for immediate testing)
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Android Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arkle-Homes-Drive-android-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+
+  ios-adhoc:
+    name: Build iOS Ad Hoc IPA (macOS)
+    if: ${{ github.event.inputs.build_ios_unsigned }}
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configure live HTTPS backend URL
+        run: |
+          echo "VITE_API_BASE_URL=${{ github.event.inputs.api_base_url }}" > .env
+          echo "VITE_APP_NAME=Arkle Homes Drive" >> .env
+
+      - name: Install dependencies & sync Capacitor iOS
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          npx cap sync ios
+
+      - name: Install CocoaPods
+        run: |
+          cd ios/App
+          pod install --repo-update
+
+      - name: Build iOS Release Archive (unsigned for Xcode signing)
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -archivePath build/ArkleHomesDrive.xcarchive CODE_SIGNING_ALLOWED=NO archive
+
+      - name: Upload iOS xcarchive artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arkle-Homes-Drive-ios-xcarchive
+          path: mobile/ios/App/build/ArkleHomesDrive.xcarchive
+
+      - name: Note on Ad Hoc Signed IPA Export
+        run: |
+          echo "Configure APPLE_CERTIFICATE_BASE64, APPLE_CERTIFICATE_PASSWORD, and AD_HOC_PROVISIONING_PROFILE_BASE64 secrets to export a signed Ad Hoc .ipa using ios/ExportOptions-AdHoc.plist."

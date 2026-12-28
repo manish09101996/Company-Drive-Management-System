@@ -58,7 +58,7 @@ class FolderController extends Controller
                     $q->whereIn('extension', ['mp4', 'mov', 'mp3', 'wav', 'avi']);
                 }
             }
-            $q->with(['uploader', 'department'])->orderBy('name', 'asc');
+            $q->with(['uploader', 'department', 'shareLink'])->orderBy('name', 'asc');
         };
 
         // Subfolders and Files queries
@@ -76,7 +76,7 @@ class FolderController extends Controller
 
                 $filesQuery = File::whereIn('folder_id', $allowedFolderIds)
                     ->where('name', 'like', "%{$search}%")
-                    ->with(['uploader', 'department', 'folder']);
+                    ->with(['uploader', 'department', 'folder', 'shareLink']);
             } else {
                 // Global search across drive
                 if ($user->isSuperAdmin()) {
@@ -85,7 +85,7 @@ class FolderController extends Controller
                         ->with(['department', 'creator', 'assignedUser', 'files' => $fileTypeFilter]);
 
                     $filesQuery = File::where('name', 'like', "%{$search}%")
-                        ->with(['uploader', 'department', 'folder']);
+                        ->with(['uploader', 'department', 'folder', 'shareLink']);
                 } else {
                     // Non-superadmin: strictly limit search to their assigned folders and descendants
                     $assignedFolderIds = Folder::where('assigned_user_id', $user->id)->pluck('id')->toArray();
@@ -104,7 +104,7 @@ class FolderController extends Controller
 
                     $filesQuery = File::whereIn('folder_id', $allAllowedFolderIds)
                         ->where('name', 'like', "%{$search}%")
-                        ->with(['uploader', 'department', 'folder']);
+                        ->with(['uploader', 'department', 'folder', 'shareLink']);
                 }
             }
         } else {
@@ -115,7 +115,7 @@ class FolderController extends Controller
                     ->with(['department', 'creator', 'assignedUser', 'files' => $fileTypeFilter]);
 
                 $filesQuery = File::where('folder_id', $currentFolder->id)
-                    ->with(['uploader', 'department', 'folder']);
+                    ->with(['uploader', 'department', 'folder', 'shareLink']);
             } else {
                 // Root level:
                 if ($user->isSuperAdmin()) {
@@ -125,7 +125,7 @@ class FolderController extends Controller
                         ->with(['department', 'creator', 'assignedUser', 'files' => $fileTypeFilter]);
 
                     $filesQuery = File::whereNull('folder_id')
-                        ->with(['uploader', 'department', 'folder']);
+                        ->with(['uploader', 'department', 'folder', 'shareLink']);
                 } else {
                     // Employees see ONLY their assigned folder
                     $foldersQuery = Folder::whereNull('parent_id')
@@ -134,7 +134,7 @@ class FolderController extends Controller
                         ->with(['department', 'creator', 'assignedUser', 'files' => $fileTypeFilter]);
 
                     $filesQuery = File::whereRaw('1 = 0')
-                        ->with(['uploader', 'department', 'folder']);
+                        ->with(['uploader', 'department', 'folder', 'shareLink']);
                 }
             }
         }
