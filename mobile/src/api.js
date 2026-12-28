@@ -3,11 +3,14 @@ import { getPlatform, getPref, setPref, loadSecureToken, saveSecureToken, clearS
 
 let cachedBaseUrl = DEFAULT_API_BASE_URL;
 let cachedToken = null;
+const DEFAULT_TIMEOUT_MS = 15000;
 
 export async function initApiClient() {
   const savedUrl = await getPref(PREF_KEYS.API_BASE_URL);
-  if (savedUrl && /^https?:\/\//i.test(savedUrl)) {
+  if (savedUrl && /^https:\/\//i.test(savedUrl)) {
     cachedBaseUrl = savedUrl.replace(/\/+$/, '');
+  } else {
+    cachedBaseUrl = DEFAULT_API_BASE_URL;
   }
   cachedToken = await loadSecureToken();
   return { baseUrl: cachedBaseUrl, token: cachedToken };
@@ -19,6 +22,9 @@ export function getApiBaseUrl() {
 
 export async function setApiBaseUrl(url) {
   const cleaned = url.trim().replace(/\/+$/, '');
+  if (!/^https:\/\//i.test(cleaned)) {
+    throw new Error('Server URL must start with https://');
+  }
   cachedBaseUrl = cleaned;
   await setPref(PREF_KEYS.API_BASE_URL, cleaned);
 }
@@ -51,16 +57,38 @@ export async function apiRequest(path, options = {}) {
     body = JSON.stringify(body);
   }
 
-  const res = await fetch(url, {
-    method: options.method || 'GET',
-    headers,
-    body,
-  });
+  const controller = new AbortController();
+  const timeoutMs = options.timeoutMs || DEFAULT_TIMEOUT_MS;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let res;
+  try {
+    res = await fetch(url, {
+      method: options.method || 'GET',
+      headers,
+      body,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    const netErr = new Error(
+      err?.name === 'AbortError'
+        ? 'Connection timed out. Please check your internet and try again.'
+        : 'Unable to reach the server. Please check your internet connection.'
+    );
+    netErr.isNetworkError = true;
+    throw netErr;
+  } finally {
+    clearTimeout(timer);
+  }
 
   let data = null;
   const ct = res.headers.get('content-type') || '';
   if (ct.includes('application/json')) {
-    data = await res.json();
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
   }
 
   if (!res.ok) {
@@ -87,6 +115,7 @@ export function uploadFileWithProgress(file, folderUuid = null, onProgress = nul
     xhr.setRequestHeader('Accept', 'application/json');
     xhr.setRequestHeader('X-Device-Platform', getPlatform());
     if (cachedToken) xhr.setRequestHeader('Authorization', `Bearer ${cachedToken}`);
+    xhr.timeout = 120000;
 
     xhr.upload.onprogress = (evt) => {
       if (evt.lengthComputable && onProgress) {
@@ -104,6 +133,7 @@ export function uploadFileWithProgress(file, folderUuid = null, onProgress = nul
       }
     };
 
+    xhr.ontimeout = () => reject(new Error('Upload timed out. Please try again.'));
     xhr.onerror = () => reject(new Error('Network error during upload.'));
     xhr.send(formData);
   });
@@ -117,6 +147,7 @@ export function downloadBlobWithProgress(url, onProgress = null, withAuth = fals
     const xhr = new XMLHttpRequest();
     xhr.open('GET', url, true);
     xhr.responseType = 'blob';
+    xhr.timeout = 120000;
     if (withAuth && cachedToken) {
       xhr.setRequestHeader('Authorization', `Bearer ${cachedToken}`);
     }
@@ -135,6 +166,7 @@ export function downloadBlobWithProgress(url, onProgress = null, withAuth = fals
       }
     };
 
+    xhr.ontimeout = () => reject(new Error('Download timed out. Please try again.'));
     xhr.onerror = () => reject(new Error('Network error during download.'));
     xhr.send();
   });

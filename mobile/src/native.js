@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
@@ -11,7 +11,9 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { FilePicker } from '@capawesome/capacitor-file-picker';
 import { NativeBiometric } from '@capgo/capacitor-native-biometric';
-import { BIOMETRIC_SERVER, PREF_KEYS, TOKEN_CREDENTIAL_SERVER } from './config.js';
+import { BIOMETRIC_SERVER, PREF_KEYS } from './config.js';
+
+const AppEnvironment = registerPlugin('AppEnvironment');
 
 export const isNative = () => Capacitor.isNativePlatform();
 export const getPlatform = () => Capacitor.getPlatform(); // 'android' | 'ios' | 'web'
@@ -22,8 +24,13 @@ export async function initNativeChrome() {
     await StatusBar.setStyle({ style: Style.Dark });
     if (getPlatform() === 'android') {
       await StatusBar.setBackgroundColor({ color: '#0F172A' });
+      await StatusBar.setOverlaysWebView({ overlay: false });
     }
   } catch {}
+}
+
+export async function hideSplashSafe() {
+  if (!isNative()) return;
   try {
     await SplashScreen.hide();
   } catch {}
@@ -37,41 +44,27 @@ export async function hapticTap(style = ImpactStyle.Light) {
 }
 
 /**
- * Store auth Bearer token inside OS secure Keychain/Keystore when running natively.
+ * Store the persistent Bearer auth token in app-private Preferences storage.
+ * Avoids Android Keystore/StrongBox startup crashes on OEM devices with allowBackup="false".
+ * Hardware biometric Keychain/Keystore is used separately for opt-in Face ID / Fingerprint login.
  */
 export async function saveSecureToken(token) {
-  if (isNative()) {
-    try {
-      await NativeBiometric.setCredentials({
-        username: 'bearer_token',
-        password: token,
-        server: TOKEN_CREDENTIAL_SERVER,
-      });
-      await Preferences.remove({ key: PREF_KEYS.AUTH_TOKEN_FALLBACK });
-      return;
-    } catch {}
-  }
   await Preferences.set({ key: PREF_KEYS.AUTH_TOKEN_FALLBACK, value: token });
 }
 
 export async function loadSecureToken() {
-  if (isNative()) {
-    try {
-      const creds = await NativeBiometric.getCredentials({ server: TOKEN_CREDENTIAL_SERVER });
-      if (creds?.password) return creds.password;
-    } catch {}
+  try {
+    const res = await Preferences.get({ key: PREF_KEYS.AUTH_TOKEN_FALLBACK });
+    return res.value || null;
+  } catch {
+    return null;
   }
-  const res = await Preferences.get({ key: PREF_KEYS.AUTH_TOKEN_FALLBACK });
-  return res.value || null;
 }
 
 export async function clearSecureToken() {
-  if (isNative()) {
-    try {
-      await NativeBiometric.deleteCredentials({ server: TOKEN_CREDENTIAL_SERVER });
-    } catch {}
-  }
-  await Preferences.remove({ key: PREF_KEYS.AUTH_TOKEN_FALLBACK });
+  try {
+    await Preferences.remove({ key: PREF_KEYS.AUTH_TOKEN_FALLBACK });
+  } catch {}
 }
 
 /**
@@ -80,12 +73,13 @@ export async function clearSecureToken() {
 export async function isBiometricAvailable() {
   if (!isNative()) return { available: false, label: 'Biometrics' };
   try {
-    const result = await NativeBiometric.isAvailable();
+    const result = await NativeBiometric.isAvailable({ useFallback: false });
     let label = 'Biometric Sign-In';
     if (result.biometryType === 1) label = 'Touch ID';
     else if (result.biometryType === 2) label = 'Face ID';
     else if (result.biometryType === 3) label = 'Fingerprint';
     else if (result.biometryType === 4) label = 'Face Unlock';
+    else if (result.biometryType === 6) label = 'Fingerprint / Face Unlock';
     return { available: !!result.isAvailable, label, biometryType: result.biometryType };
   } catch {
     return { available: false, label: 'Biometrics' };
@@ -108,9 +102,12 @@ export async function saveBiometricCredentials(email, password) {
 }
 
 export async function hasBiometricCredentials() {
-  if (!isNative()) return false;
-  const flag = await Preferences.get({ key: PREF_KEYS.BIOMETRIC_ENABLED });
-  return flag.value === '1';
+  try {
+    const flag = await Preferences.get({ key: PREF_KEYS.BIOMETRIC_ENABLED });
+    return flag.value === '1';
+  } catch {
+    return false;
+  }
 }
 
 export async function authenticateWithBiometric(reason = 'Unlock Arkle Homes Drive') {
@@ -139,7 +136,24 @@ export async function clearBiometricCredentials() {
       await NativeBiometric.deleteCredentials({ server: BIOMETRIC_SERVER });
     } catch {}
   }
-  await Preferences.remove({ key: PREF_KEYS.BIOMETRIC_ENABLED });
+  try {
+    await Preferences.remove({ key: PREF_KEYS.BIOMETRIC_ENABLED });
+  } catch {}
+}
+
+/**
+ * Check whether native Firebase push is actually configured before calling PushNotifications.register().
+ * Prevents fatal IllegalStateException: "Default FirebaseApp is not initialized" when google-services.json is absent.
+ */
+export async function isPushConfigured() {
+  if (!isNative()) return false;
+  if (getPlatform() === 'ios') return true;
+  try {
+    const info = await AppEnvironment.getInfo();
+    return Boolean(info && info.firebaseConfigured);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -263,17 +277,26 @@ export async function nativeShare({ title, text, url, fileUri }) {
 
 export async function openExternalUrl(url) {
   if (isNative()) {
-    await Browser.open({ url });
-  } else {
-    window.open(url, '_blank', 'noopener,noreferrer');
+    try {
+      await Browser.open({ url });
+      return;
+    } catch {}
   }
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 /**
- * Register for FCM / APNs push notifications and invoke callback with token.
+ * Register for FCM / APNs push notifications safely — only invokes PushNotifications.register()
+ * when native Firebase (Android google-services.json) or APNs (iOS) is actually configured.
  */
 export async function setupPushNotifications(onToken, onReceived) {
   if (!isNative()) return { status: 'web_unsupported' };
+
+  const configured = await isPushConfigured();
+  if (!configured) {
+    return { status: 'not_configured' };
+  }
+
   try {
     let permStatus = await PushNotifications.checkPermissions();
     if (permStatus.receive === 'prompt') {
@@ -303,27 +326,40 @@ export async function setupPushNotifications(onToken, onReceived) {
 }
 
 /**
- * Listen for Android hardware back button and deep links (/s/{token}).
+ * Listen for Android hardware back button, deep links (/s/{token}), and foreground/background transitions.
  */
-export function registerAppListeners({ onDeepLink, onBackButton }) {
+export function registerAppListeners({ onDeepLink, onBackButton, onStateChange }) {
   if (!isNative()) return;
-  App.addListener('appUrlOpen', ({ url }) => {
-    if (url && onDeepLink) onDeepLink(url);
-  });
-  App.addListener('backButton', ({ canGoBack }) => {
-    if (onBackButton) onBackButton(canGoBack);
-  });
+  try {
+    App.addListener('appUrlOpen', ({ url }) => {
+      if (url && onDeepLink) onDeepLink(url);
+    });
+    App.addListener('backButton', ({ canGoBack }) => {
+      if (onBackButton) onBackButton(canGoBack);
+    });
+    App.addListener('appStateChange', ({ isActive }) => {
+      if (onStateChange) onStateChange(Boolean(isActive));
+    });
+  } catch {}
 }
 
 export async function getPref(key) {
-  const res = await Preferences.get({ key });
-  return res.value;
+  try {
+    const res = await Preferences.get({ key });
+    return res.value;
+  } catch {
+    return null;
+  }
 }
 
 export async function setPref(key, value) {
-  await Preferences.set({ key, value: String(value) });
+  try {
+    await Preferences.set({ key, value: String(value) });
+  } catch {}
 }
 
 export async function removePref(key) {
-  await Preferences.remove({ key });
+  try {
+    await Preferences.remove({ key });
+  } catch {}
 }

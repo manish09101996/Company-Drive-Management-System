@@ -17,6 +17,7 @@ import {
   getPref,
   hapticTap,
   hasBiometricCredentials,
+  hideSplashSafe,
   initNativeChrome,
   isBiometricAvailable,
   isNative,
@@ -32,6 +33,9 @@ import {
 } from './native.js';
 
 const state = {
+  booting: true,
+  connectionError: '',
+  fatalError: '',
   user: null,
   tab: 'home', // home | drive | public | alerts | account
   loginError: '',
@@ -119,64 +123,156 @@ function extractShareToken(raw) {
 }
 
 /* ==================== BOOTSTRAP ==================== */
-async function bootstrap() {
-  await initNativeChrome();
-  await initApiClient();
-
-  state.biometricInfo = await isBiometricAvailable();
-  state.biometricEnabled = await hasBiometricCredentials();
-  state.pushToken = await getPref(PREF_KEYS.PUSH_TOKEN);
-
-  registerAppListeners({
-    onDeepLink: async (url) => {
-      const token = extractShareToken(url);
-      if (token) {
-        state.publicTokenInput = token;
-        state.publicOverlayMode = !state.user;
-        state.tab = 'public';
-        await loadPublicShare(token);
-      }
-    },
-    onBackButton: (canGoBack) => {
-      if (state.sheet) {
-        state.sheet = null;
-        render();
-      } else if (state.tab === 'drive' && state.breadcrumbs.length > 0) {
-        const parent = state.breadcrumbs[state.breadcrumbs.length - 2];
-        loadDrive(parent ? parent.uuid : null);
-      } else if (state.publicOverlayMode) {
-        state.publicOverlayMode = false;
-        render();
-      } else if (!canGoBack && state.tab !== 'home') {
-        state.tab = 'home';
-        render();
-      }
-    },
-  });
-
-  // Check if app URL already contains a /s/{token} deep link
-  const initialToken = extractShareToken(window.location.href);
-  if (initialToken) {
-    state.publicTokenInput = initialToken;
-    state.publicOverlayMode = true;
-    await loadPublicShare(initialToken);
-    return;
-  }
-
-  // Restore persistent session from secure Keychain/Keystore token
-  if (getAuthToken()) {
-    try {
-      const me = await apiRequest('/auth/me');
-      state.user = me.user;
-      await onAuthenticatedSetup();
-    } catch {
-      await setAuthToken(null);
-      state.user = null;
-    }
-  }
-
-  render();
+function renderBootScreen() {
+  root.innerHTML = `
+    <div class="auth-screen" style="align-items:center;text-align:center;">
+      <div class="brand-badge" style="margin-bottom:16px;">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>
+          <path d="M9 21v-6h6v6"/>
+        </svg>
+      </div>
+      <div style="font-size:19px;font-weight:700;margin-bottom:6px;">${esc(APP_NAME)}</div>
+      <div style="font-size:13px;color:#94a3b8;">Connecting securely...</div>
+    </div>
+  `;
 }
+
+function renderConnectionErrorScreen() {
+  root.innerHTML = `
+    <div class="auth-screen" style="align-items:center;text-align:center;">
+      <div class="auth-card" style="text-align:center;">
+        <div style="font-size:40px;margin-bottom:10px;">📡</div>
+        <h2 class="auth-title">Connection Unavailable</h2>
+        <p class="auth-sub" style="margin-bottom:14px;">${esc(state.connectionError)}</p>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:18px;word-break:break-all;">
+          Server: ${esc(getApiBaseUrl())}
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="btnRetryConnect">Retry Connection</button>
+        <button type="button" class="btn btn-outline-light btn-block" id="btnPublicFromOffline" style="margin-top:10px;">Open Public Shared Link</button>
+        <button type="button" class="btn btn-outline-light btn-block" id="btnSignOutFromOffline" style="margin-top:10px;">Sign Out</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('btnRetryConnect')?.addEventListener('click', () => bootstrap());
+  document.getElementById('btnPublicFromOffline')?.addEventListener('click', () => {
+    state.connectionError = '';
+    state.publicOverlayMode = true;
+    render();
+  });
+  document.getElementById('btnSignOutFromOffline')?.addEventListener('click', async () => {
+    state.connectionError = '';
+    await setAuthToken(null);
+    state.user = null;
+    render();
+  });
+}
+
+async function bootstrap() {
+  state.booting = true;
+  state.connectionError = '';
+  renderBootScreen();
+
+  // Hard fallback ensures native splash screen is always hidden even if a plugin stalls
+  const splashGuard = setTimeout(() => {
+    hideSplashSafe();
+  }, 1500);
+
+  try {
+    await initNativeChrome();
+    await initApiClient();
+
+    state.biometricInfo = await isBiometricAvailable();
+    state.biometricEnabled = await hasBiometricCredentials();
+    state.pushToken = await getPref(PREF_KEYS.PUSH_TOKEN);
+
+    registerAppListeners({
+      onDeepLink: async (url) => {
+        const token = extractShareToken(url);
+        if (token) {
+          state.publicTokenInput = token;
+          state.connectionError = '';
+          state.publicOverlayMode = !state.user;
+          state.tab = 'public';
+          await loadPublicShare(token);
+        }
+      },
+      onBackButton: (canGoBack) => {
+        if (state.sheet) {
+          state.sheet = null;
+          render();
+        } else if (state.tab === 'drive' && state.breadcrumbs.length > 0) {
+          const parent = state.breadcrumbs[state.breadcrumbs.length - 2];
+          loadDrive(parent ? parent.uuid : null);
+        } else if (state.publicOverlayMode) {
+          state.publicOverlayMode = false;
+          render();
+        } else if (!canGoBack && state.tab !== 'home') {
+          state.tab = 'home';
+          render();
+        }
+      },
+      onStateChange: (isActive) => {
+        if (isActive && state.user && !state.connectionError) {
+          if (state.tab === 'home') loadDashboard();
+          else if (state.tab === 'drive') loadDrive(state.currentFolderUuid);
+          else if (state.tab === 'alerts') loadNotifications();
+        }
+      },
+    });
+
+    // Check if app URL already contains a /s/{token} deep link
+    const initialToken = extractShareToken(window.location.href);
+    if (initialToken) {
+      state.publicTokenInput = initialToken;
+      state.publicOverlayMode = true;
+      await loadPublicShare(initialToken);
+      return;
+    }
+
+    // Restore persistent session without wiping tokens on temporary network failures
+    if (getAuthToken()) {
+      try {
+        const me = await apiRequest('/auth/me');
+        state.user = me.user;
+        await onAuthenticatedSetup();
+      } catch (err) {
+        if (err?.status === 401 || err?.status === 403) {
+          await setAuthToken(null);
+          state.user = null;
+        } else {
+          state.connectionError = err?.message || 'Unable to reach server. Please check your connection.';
+        }
+      }
+    }
+  } catch (err) {
+    state.fatalError = err?.message || 'Unexpected startup error.';
+    state.connectionError = state.fatalError;
+  } finally {
+    clearTimeout(splashGuard);
+    state.booting = false;
+    render();
+    await hideSplashSafe();
+  }
+}
+
+window.addEventListener('error', (event) => {
+  if (state.booting) {
+    state.connectionError = event?.message || 'A startup error occurred. Please tap Retry.';
+    state.booting = false;
+    renderConnectionErrorScreen();
+    hideSplashSafe();
+  }
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+  if (state.booting) {
+    state.connectionError = event?.reason?.message || 'A startup error occurred. Please tap Retry.';
+    state.booting = false;
+    renderConnectionErrorScreen();
+    hideSplashSafe();
+  }
+});
 
 async function onAuthenticatedSetup() {
   await Promise.allSettled([loadDashboard(), loadDrive(null), loadNotifications()]);
@@ -495,6 +591,16 @@ async function unlockPublicShare(password) {
 
 /* ==================== RENDERING ==================== */
 function render() {
+  if (state.booting) {
+    renderBootScreen();
+    return;
+  }
+
+  if (state.connectionError && !state.user && !state.publicOverlayMode) {
+    renderConnectionErrorScreen();
+    return;
+  }
+
   if (!state.user && !state.publicOverlayMode) {
     root.innerHTML = renderLoginScreen() + renderToast();
     bindLoginEvents();
@@ -892,7 +998,7 @@ function renderAccountTab() {
       <div class="switch-row">
         <div>
           <div style="font-size:14px;font-weight:600;">Push Notifications</div>
-          <div style="font-size:11px;color:#64748b;">Status: ${esc(state.pushStatus)}</div>
+          <div style="font-size:11px;color:#64748b;">Status: ${esc(state.pushStatus === 'not_configured' ? 'Setup required (FCM key)' : state.pushStatus)}</div>
         </div>
         <span class="badge ${state.pushStatus === 'granted' ? 'badge-green' : 'badge-slate'}">${state.pushToken ? 'Registered' : 'Native Only'}</span>
       </div>
@@ -908,7 +1014,7 @@ function renderAccountTab() {
           <div style="font-size:14px;font-weight:600;">Platform</div>
           <div style="font-size:11px;color:#64748b;">${esc(getPlatform())} &bull; com.arklehomes.drive</div>
         </div>
-        <span class="badge badge-blue">v1.0.0</span>
+        <span class="badge badge-blue">v1.0.1</span>
       </div>
     </div>
 

@@ -51,11 +51,11 @@ jobs:
           npm run build
           npx cap sync android
 
-      - name: Build Android APK (Debug for immediate testing)
+      - name: Clean, verify Release build, and build installable Debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew clean assembleRelease assembleDebug --stacktrace
 
       - name: Upload Android Debug APK
         uses: actions/upload-artifact@v4
@@ -63,7 +63,13 @@ jobs:
           name: Arkle-Homes-Drive-android-debug-apk
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Rename APK for direct download
+      - name: Upload Android Release APK (unsigned until keystore added)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arkle-Homes-Drive-android-release-unsigned
+          path: mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Rename installable APK for direct download
         run: cp android/app/build/outputs/apk/debug/app-debug.apk ../ArkleHomesDrive.apk
 
       - name: Publish APK to GitHub Release (latest)

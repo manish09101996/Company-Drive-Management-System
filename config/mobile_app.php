@@ -3,7 +3,7 @@
 return [
     'app_name' => env('MOBILE_APP_NAME', 'Arkle Homes Drive'),
     'app_id' => 'com.arklehomes.drive',
-    'version' => env('MOBILE_APP_VERSION', '1.0.0'),
+    'version' => env('MOBILE_APP_VERSION', '1.0.1'),
 
     // Optional external HTTPS URLs (leave empty to serve files uploaded to public/mobile-dist/)
     'android_apk_url' => env(
