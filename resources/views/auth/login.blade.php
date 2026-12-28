@@ -114,7 +114,30 @@
                 </button>
             </form>
 
-            <div class="mt-4 pt-3 border-top text-center text-muted small" style="font-size: 0.75rem;">
+            <!-- Native Mobile App Install Option -->
+            <div class="mt-4 p-3 rounded-3 border bg-light text-center">
+                <div class="fw-semibold small text-dark mb-1">
+                    <i class="bi bi-phone-fill text-primary me-1"></i> Install Mobile App
+                </div>
+                <div class="text-muted mb-2" style="font-size: 0.72rem;">
+                    Use Arkle Homes Drive on Android &amp; iPhone with Face ID / Fingerprint
+                </div>
+                <div class="d-flex justify-content-center gap-2 flex-wrap">
+                    <a href="{{ route('mobile.download.android') }}" class="btn btn-sm btn-outline-success fw-semibold px-3">
+                        <i class="bi bi-android2 me-1"></i> Android APK
+                    </a>
+                    <a href="{{ route('mobile.download') }}#iosCard" class="btn btn-sm btn-outline-dark fw-semibold px-3">
+                        <i class="bi bi-apple me-1"></i> iPhone (iOS)
+                    </a>
+                </div>
+                <div class="mt-2">
+                    <a href="{{ route('mobile.download') }}" class="small text-primary text-decoration-none fw-semibold" style="font-size: 0.74rem;">
+                        View install guide &rarr;
+                    </a>
+                </div>
+            </div>
+
+            <div class="mt-3 pt-3 border-top text-center text-muted small" style="font-size: 0.75rem;">
                 <i class="bi bi-shield-lock-fill text-success me-1"></i> End-to-end authorized enterprise storage
             </div>
         </div>

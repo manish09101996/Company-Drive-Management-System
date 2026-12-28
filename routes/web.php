@@ -12,6 +12,7 @@ use App\Http\Controllers\Files\PublicShareController;
 use App\Http\Controllers\Files\RecycleBinController;
 use App\Http\Controllers\Files\ShareController;
 use App\Http\Controllers\Imports\TakeoutImportController;
+use App\Http\Controllers\MobileAppDownloadController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -579,6 +580,15 @@ Route::get('/reset-drive', function (\Illuminate\Http\Request $request) {
     \Illuminate\View\Middleware\ShareErrorsFromSession::class,
     \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class,
 ]);
+
+/*
+|--------------------------------------------------------------------------
+| Native Mobile App Install / Download Routes (Android APK & iOS Ad Hoc)
+|--------------------------------------------------------------------------
+*/
+Route::get('/download-app', [MobileAppDownloadController::class, 'index'])->name('mobile.download');
+Route::get('/download-app/android', [MobileAppDownloadController::class, 'downloadAndroid'])->name('mobile.download.android');
+Route::get('/download-app/ios', [MobileAppDownloadController::class, 'installIos'])->name('mobile.download.ios');
 
 /*
 |--------------------------------------------------------------------------

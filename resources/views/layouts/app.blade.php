@@ -212,6 +212,12 @@
                     <span>Recycle Bin</span>
                 </a>
             </li>
+            <li>
+                <a href="{{ route('mobile.download') }}" class="sidebar-link {{ request()->is('download-app*') ? 'active' : '' }}">
+                    <i class="bi bi-phone"></i>
+                    <span>Install Mobile App</span>
+                </a>
+            </li>
 
             <li class="menu-header">Data Migration</li>
             <li>
@@ -290,6 +296,11 @@
             </div>
 
             <div class="d-flex align-items-center gap-3">
+                <!-- Install Mobile App shortcut -->
+                <a href="{{ route('mobile.download') }}" class="btn btn-sm btn-outline-dark d-none d-md-inline-flex align-items-center gap-1" title="Install Android / iOS App">
+                    <i class="bi bi-phone"></i>
+                    <span>Get App</span>
+                </a>
                 <!-- Quick Upload action in topbar -->
                 <a href="{{ route('drive.index') }}" class="btn btn-sm btn-primary d-none d-sm-inline-flex align-items-center gap-1">
                     <i class="bi bi-cloud-arrow-up"></i>
@@ -332,6 +343,22 @@
                 </div>
             </div>
         </header>
+
+        <!-- Mobile App Install Prompt Banner (Dismissible, after login) -->
+        <div id="installAppBanner" class="px-4 pt-3 d-none">
+            <div class="alert alert-primary border-0 shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0 py-2 px-3" role="alert">
+                <div class="d-flex align-items-center gap-2 small">
+                    <i class="bi bi-phone-fill fs-5 text-primary"></i>
+                    <span><strong>Get the Arkle Homes Drive App</strong> — Faster access with Face ID / Fingerprint &amp; Camera Upload.</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ route('mobile.download') }}" class="btn btn-sm btn-primary fw-semibold px-3">
+                        <i class="bi bi-download me-1"></i> Install App
+                    </a>
+                    <button type="button" class="btn-close btn-sm" id="dismissInstallBanner" aria-label="Dismiss"></button>
+                </div>
+            </div>
+        </div>
 
         <!-- Flash Messages -->
         <div class="px-4 pt-3">
@@ -407,6 +434,20 @@
             if (!path.startsWith('/')) path = '/' + path;
             return appBaseUrl + path;
         };
+
+        // Dismissible Install Mobile App Banner
+        (function () {
+            const banner = document.getElementById('installAppBanner');
+            const dismissBtn = document.getElementById('dismissInstallBanner');
+            if (!banner) return;
+            if (!localStorage.getItem('ahd_hide_install_banner')) {
+                banner.classList.remove('d-none');
+            }
+            dismissBtn?.addEventListener('click', () => {
+                localStorage.setItem('ahd_hide_install_banner', '1');
+                banner.classList.add('d-none');
+            });
+        })();
     </script>
 
     @yield('scripts')
