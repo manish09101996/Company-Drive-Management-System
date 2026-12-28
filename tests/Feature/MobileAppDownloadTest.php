@@ -53,4 +53,21 @@ class MobileAppDownloadTest extends TestCase
         $this->get('/download-app/android')->assertRedirect($url);
         $this->get('/download-app')->assertOk()->assertSee('Download Android APK');
     }
+
+    public function test_ios_ota_manifest_renders_when_ipa_url_configured(): void
+    {
+        $ipaUrl = 'https://powderblue-cat-675708.hostingersite.com/mobile-dist/ArkleHomesDrive.ipa';
+        config(['mobile_app.ios_ipa_url' => $ipaUrl]);
+
+        $this->get('/download-app/ios-manifest.plist')
+            ->assertOk()
+            ->assertSee('com.arklehomes.drive')
+            ->assertSee($ipaUrl)
+            ->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+
+        $this->get('/download-app')
+            ->assertOk()
+            ->assertSee('Install on iPhone (OTA)')
+            ->assertSee('itms-services://');
+    }
 }

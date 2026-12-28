@@ -589,6 +589,7 @@ Route::get('/reset-drive', function (\Illuminate\Http\Request $request) {
 Route::get('/download-app', [MobileAppDownloadController::class, 'index'])->name('mobile.download');
 Route::get('/download-app/android', [MobileAppDownloadController::class, 'downloadAndroid'])->name('mobile.download.android');
 Route::get('/download-app/ios', [MobileAppDownloadController::class, 'installIos'])->name('mobile.download.ios');
+Route::get('/download-app/ios-manifest.plist', [MobileAppDownloadController::class, 'iosManifest'])->name('mobile.download.ios-manifest');
 
 /*
 |--------------------------------------------------------------------------

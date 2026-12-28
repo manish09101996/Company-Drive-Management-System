@@ -111,17 +111,94 @@ jobs:
           cd ios/App
           pod install --repo-update
 
-      - name: Build iOS Release Archive (unsigned for Xcode signing)
+      - name: Check if Apple Ad Hoc signing secrets are configured
+        id: signing
+        env:
+          CERT_B64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          CERT_PASS: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PROFILE_B64: ${{ secrets.AD_HOC_PROVISIONING_PROFILE_BASE64 }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$CERT_B64" ] && [ -n "$CERT_PASS" ] && [ -n "$PROFILE_B64" ] && [ -n "$TEAM_ID" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Signed Ad Hoc iOS IPA
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          CERT_B64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          CERT_PASS: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PROFILE_B64: ${{ secrets.AD_HOC_PROVISIONING_PROFILE_BASE64 }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -e
+          KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
+          KEYCHAIN_PASS="$(uuidgen)"
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          echo "$CERT_B64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -P "$CERT_PASS" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFILE_B64" | base64 --decode > "$RUNNER_TEMP/adhoc.mobileprovision"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin <<< $(security cms -D -i "$RUNNER_TEMP/adhoc.mobileprovision"))
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' /dev/stdin <<< $(security cms -D -i "$RUNNER_TEMP/adhoc.mobileprovision"))
+          cp "$RUNNER_TEMP/adhoc.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/"$PROFILE_UUID".mobileprovision
+
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>method</key><string>release-testing</string>
+              <key>signingStyle</key><string>manual</string>
+              <key>teamID</key><string>${TEAM_ID}</string>
+              <key>compileBitcode</key><false/>
+              <key>provisioningProfiles</key>
+              <dict>
+                  <key>com.arklehomes.drive</key><string>${PROFILE_NAME}</string>
+              </dict>
+          </dict>
+          </plist>
+          EOF
+
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos \
+            -archivePath build/ArkleHomesDrive.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            CODE_SIGN_STYLE=Manual \
+            archive
+
+          xcodebuild -exportArchive \
+            -archivePath build/ArkleHomesDrive.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath build/ipa
+
+          IPA_FILE=$(find build/ipa -name "*.ipa" | head -n 1)
+          cp "$IPA_FILE" ../../../ArkleHomesDrive.ipa
+
+      - name: Publish Signed iOS IPA to GitHub Release (latest)
+        if: steps.signing.outputs.enabled == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          files: ArkleHomesDrive.ipa
+          make_latest: 'true'
+
+      - name: Build Unsigned iOS Release Archive (when secrets not set yet)
+        if: steps.signing.outputs.enabled != 'true'
         run: |
           cd ios/App
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -archivePath build/ArkleHomesDrive.xcarchive CODE_SIGNING_ALLOWED=NO archive
 
       - name: Upload iOS xcarchive artifact
+        if: steps.signing.outputs.enabled != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Arkle-Homes-Drive-ios-xcarchive
           path: mobile/ios/App/build/ArkleHomesDrive.xcarchive
-
-      - name: Note on Ad Hoc Signed IPA Export
-        run: |
-          echo "Configure APPLE_CERTIFICATE_BASE64, APPLE_CERTIFICATE_PASSWORD, and AD_HOC_PROVISIONING_PROFILE_BASE64 secrets to export a signed Ad Hoc .ipa using ios/ExportOptions-AdHoc.plist."

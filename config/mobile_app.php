@@ -10,6 +10,7 @@ return [
         'MOBILE_ANDROID_APK_URL',
         'https://github.com/manish09101996/Company-Drive-Management-System/releases/download/latest/ArkleHomesDrive.apk'
     ),
+    'ios_ipa_url' => env('MOBILE_IOS_IPA_URL', ''),
     'ios_manifest_url' => env('MOBILE_IOS_MANIFEST_URL', ''),
 
     // Default local filenames inside public/mobile-dist/

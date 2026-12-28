@@ -2,9 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Change to 'production' when exporting the signed Ad Hoc IPA -->
+	<!-- Use 'production' for signed Ad Hoc Release IPA distribution -->
 	<key>aps-environment</key>
-	<string>development</string>
+	<string>production</string>
 
 	<!-- Associated Domains for https://powderblue-cat-675708.hostingersite.com/s/{token} Universal Links -->
 	<key>com.apple.developer.associated-domains</key>

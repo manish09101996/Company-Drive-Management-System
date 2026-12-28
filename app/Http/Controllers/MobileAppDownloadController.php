@@ -53,11 +53,65 @@ class MobileAppDownloadController extends Controller
         if (!$info['ios']['available'] || empty($info['ios']['install_url'])) {
             return redirect()->route('mobile.download')->with(
                 'error',
-                'The iOS Ad Hoc package has not been uploaded to the server yet. Please contact your administrator.'
+                'The signed iOS Ad Hoc IPA has not been uploaded yet. Please sign and upload ArkleHomesDrive.ipa to public/mobile-dist/.'
             );
         }
 
         return redirect()->away($info['ios']['install_url']);
+    }
+
+    public function iosManifest(): Response
+    {
+        $info = $this->resolvePackageInfo();
+        $ipaUrl = $info['ios']['ipa_url'] ?? '';
+
+        if ($ipaUrl === '') {
+            abort(404, 'iOS IPA package not available.');
+        }
+
+        $appName = e((string) config('mobile_app.app_name', 'Arkle Homes Drive'));
+        $appId = e((string) config('mobile_app.app_id', 'com.arklehomes.drive'));
+        $version = e((string) config('mobile_app.version', '1.0.1'));
+        $escapedIpaUrl = e($ipaUrl);
+
+        $xml = <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>items</key>
+    <array>
+        <dict>
+            <key>assets</key>
+            <array>
+                <dict>
+                    <key>kind</key>
+                    <string>software-package</string>
+                    <key>url</key>
+                    <string>{$escapedIpaUrl}</string>
+                </dict>
+            </array>
+            <key>metadata</key>
+            <dict>
+                <key>bundle-identifier</key>
+                <string>{$appId}</string>
+                <key>bundle-version</key>
+                <string>{$version}</string>
+                <key>kind</key>
+                <string>software</string>
+                <key>title</key>
+                <string>{$appName}</string>
+            </dict>
+        </dict>
+    </array>
+</dict>
+</plist>
+XML;
+
+        return response($xml, 200, [
+            'Content-Type' => 'application/xml; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
     }
 
     protected function resolvePackageInfo(): array
@@ -71,16 +125,27 @@ class MobileAppDownloadController extends Controller
         $androidSize = $androidLocalExists ? $this->formatBytes((int) File::size($androidPath)) : null;
 
         $iosManifestExternal = trim((string) config('mobile_app.ios_manifest_url', ''));
+        $iosIpaExternal = trim((string) config('mobile_app.ios_ipa_url', ''));
         $iosManifestFilename = (string) config('mobile_app.ios_manifest_filename', 'manifest.plist');
         $iosIpaFilename = (string) config('mobile_app.ios_ipa_filename', 'ArkleHomesDrive.ipa');
         $iosManifestPath = public_path('mobile-dist/' . $iosManifestFilename);
         $iosIpaPath = public_path('mobile-dist/' . $iosIpaFilename);
 
+        $ipaUrl = '';
+        if (File::exists($iosIpaPath)) {
+            $ipaUrl = asset('mobile-dist/' . $iosIpaFilename);
+        } elseif ($iosIpaExternal !== '' && filter_var($iosIpaExternal, FILTER_VALIDATE_URL)) {
+            $ipaUrl = $iosIpaExternal;
+        }
+
         $manifestUrl = '';
         if ($iosManifestExternal !== '' && filter_var($iosManifestExternal, FILTER_VALIDATE_URL)) {
             $manifestUrl = $iosManifestExternal;
-        } elseif (File::exists($iosManifestPath) && File::exists($iosIpaPath)) {
+        } elseif (File::exists($iosManifestPath) && $ipaUrl !== '') {
             $manifestUrl = asset('mobile-dist/' . $iosManifestFilename);
+        } elseif ($ipaUrl !== '') {
+            // Dynamically served over HTTPS from Laravel when an .ipa URL or file exists
+            $manifestUrl = route('mobile.download.ios-manifest');
         }
 
         $iosAvailable = $manifestUrl !== '';
@@ -98,7 +163,7 @@ class MobileAppDownloadController extends Controller
                 'size' => $iosSize,
                 'manifest_url' => $manifestUrl,
                 'install_url' => $iosAvailable ? 'itms-services://?action=download-manifest&url=' . rawurlencode($manifestUrl) : null,
-                'ipa_url' => File::exists($iosIpaPath) ? asset('mobile-dist/' . $iosIpaFilename) : null,
+                'ipa_url' => $ipaUrl !== '' ? $ipaUrl : null,
             ],
         ];
     }
